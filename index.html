@@ -49,7 +49,6 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
 .card a{color:var(--accent)}
 .off{z-index:7;background:radial-gradient(ellipse at 40% 35%,#6f7d78,#3d4744 70%,#262d2b);transition:opacity .4s}
 .off::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 20px 6px #fff8;transform:translate(-50%,-50%) scale(0);transition:transform .25s}
-.off::before{content:"按 POWER 開機";position:absolute;left:0;right:0;bottom:12%;text-align:center;font:700 clamp(13px,2.4vw,17px) "Noto Sans TC",sans-serif;color:#ffffff66;letter-spacing:.1em}
 .off.blip::after{transform:translate(-50%,-50%) scale(1)}
 .off.hide{opacity:0;pointer-events:none}
 .sound{z-index:8;inset:auto;left:50%;bottom:8%;width:auto;height:auto;transform:translateX(-50%);
@@ -102,7 +101,7 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 <body>
 <header>
  <h1>懷舊電視台</h1>
- <p>按 POWER 開機，按頻道鈕轉台，節目照表 24 小時播出。</p>
+ <p>按頻道鈕轉台，節目照表 24 小時播出。</p>
 </header>
 <main>
  <div class="tv">
@@ -171,8 +170,7 @@ const CHANNELS = [
 ];
 // 開播時間：所有頻道從這一刻開始算起（2027/1/1 00:00 台北時間）
 const EPOCH = Date.UTC(2026, 11, 31, 16, 0, 0);
-const SNOW_MS = 750;   // 轉台雪花至少多久（毫秒）
-const WARM_MS = 1800;  // 影片開始播後，雪花再多蓋多久，讓 YouTube 的標題列淡掉
+const SNOW_MS = 750;
 // =====================================================================
 
 const $ = id => document.getElementById(id);
@@ -182,9 +180,7 @@ const clock = s => { s = Math.floor(s); const h = Math.floor(s/3600), m = Math.f
 
 const len = v => v.end != null ? v.end - (v.start || 0) : v.dur;
 let touchTimer = 0;
-// phase：off 關機｜loading 載入中｜warming 雪花下先播｜shown 畫面已露出｜rebuffer 中途卡住｜looping 片段跳回開頭
-let warmTimer = 0, rescueTimer = 0, phase = "off";
-let cur = 0, on = false, volume = 60, muted = true, player = null, ytReady = false, ytFailed = false, snowTimer = 0, tuneId = 0;
+let cur = 0, on = true, volume = 60, muted = true, player = null, ytReady = false, ytFailed = false, snowTimer = 0, tuneId = 0;
 
 // ---- 24 小時排程：(現在 - 開播時間) 對總長取餘數，找出此刻播哪一部、從第幾秒 ----
 function nowPlaying(ch) {
@@ -245,73 +241,42 @@ function volOsd() {
 }
 
 // ---- 轉台 ----
-// 影片在雪花底下先開始播；YouTube 回報「在播」後再等 WARM_MS，
-// 把進度重新對回節目表該播的那一秒，才撤掉雪花。這樣開頭的標題列、大播放鍵都被雪花蓋住。
 function tune(withSnow = true) {
   if (!on) return;
   const id = ++tuneId, ch = CHANNELS[cur], np = nowPlaying(ch);
   osd(); renderNow(np); renderList();
-  clearTimeout(warmTimer); clearTimeout(rescueTimer);
-  phase = "loading"; tune.at = Date.now();
-  snow(true, withSnow ? SNOW_MS : 0);
-  if (!np) { showMsg("", false); try { player && player.stopVideo(); } catch (e) {} $("nowInfo").textContent = "這一台還沒有節目，在程式最上面的 CHANNELS 加影片就會開播。"; return; }
-  if (ytFailed) { setTimeout(() => { if (id === tuneId) { snow(false); showMsg(blockedCard(np), true); } }, SNOW_MS); return; }
-  if (!ytReady) return;   // 播放器好了會再呼叫 tune()
-  showMsg("", false);
-  // 直接在按鈕的這一下開始載入，iPhone 才肯帶聲音播放
-  const v = np.video;
-  player.loadVideoById({ videoId: v.id, startSeconds: (v.start || 0) + Math.floor(np.offset) });
-  applyVolume();
-  // 4 秒還沒播起來（例如 iPhone 省電模式擋了有聲播放），改成靜音播放並提示開聲音
-  rescueTimer = setTimeout(() => {
-    if (id !== tuneId || phase === "shown" || !on) return;
-    muted = true; applyVolume(); try { player.playVideo(); } catch (e) {}
-    $("sound").hidden = false;
-  }, 4000);
-}
-function show() { phase = "shown"; snow(false); }
-function warmUp() {
-  const id = tuneId;
-  phase = "warming"; clearTimeout(warmTimer);
-  const wait = Math.max(WARM_MS, SNOW_MS - (Date.now() - tune.at));
-  warmTimer = setTimeout(() => {
+  if (withSnow) snow(true, SNOW_MS);
+  setTimeout(() => {
     if (id !== tuneId || !on) return;
-    // 對回節目表此刻該播的那一秒，再露出畫面
-    const np = nowPlaying(CHANNELS[cur]);
-    if (np) { try { player.seekTo((np.video.start || 0) + np.offset, true); } catch (e) {} }
-    warmTimer = setTimeout(() => { if (id === tuneId && on) show(); }, 350);
-  }, wait);
+    if (!np) { showMsg("", false); snow(true); $("nowInfo").textContent = "這一台還沒有節目，在程式最上面的 CHANNELS 加影片就會開播。"; return; }
+    if (ytFailed) { snow(false); $("sound").hidden = true; showMsg(blockedCard(np), true); return; }
+    if (!ytReady) { snow(true); return; }
+    showMsg("", false);
+    const v = np.video, from = (v.start || 0) + Math.floor(np.offset);
+    player.loadVideoById(v.end != null ? { videoId: v.id, startSeconds: from, endSeconds: v.end } : { videoId: v.id, startSeconds: from });
+    applyVolume();
+    setTimeout(() => { if (id === tuneId) snow(false); }, 400);
+  }, withSnow ? SNOW_MS : 0);
 }
 function blockedCard(np) {
   return '<div class="card">這個預覽頁不允許載入 YouTube 播放器<small>現在這台應該播：' + esc(np.video.title) + '，從 ' + clock(np.offset) +
     ' 開始<br>放到 GitHub Pages 等一般網站上就能直接播放<br><a href="https://www.youtube.com/watch?v=' + encodeURIComponent(np.video.id) +
     '&t=' + ((np.video.start || 0) + Math.floor(np.offset)) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a></small></div>';
 }
-function step(d) { if (!on) return; cur = (cur + d + CHANNELS.length) % CHANNELS.length; tune(); }
+function step(d) { cur = (cur + d + CHANNELS.length) % CHANNELS.length; tune(); }
 
 // ---- 音量 / 電源 ----
 function applyVolume() {
   if (!player || !ytReady) return;
   try { player.setVolume(volume); muted ? player.mute() : player.unMute(); } catch (e) {}
 }
-function vol(d) { if (!on) return; volume = Math.max(0, Math.min(100, volume + d)); if (d > 0 && muted) unmute(); applyVolume(); volOsd(); }
+function vol(d) { volume = Math.max(0, Math.min(100, volume + d)); if (d > 0 && muted) unmute(); applyVolume(); volOsd(); }
 function unmute() { muted = false; $("sound").hidden = true; applyVolume(); try { audio && audio.resume(); } catch (e) {} }
-// 一開始電視是關著的。按 POWER 這一下算使用者動作，影片可以直接帶聲音播
 function power() {
   on = !on; $("led").classList.toggle("on", on);
   const off = $("off");
-  if (on) {
-    muted = false; $("sound").hidden = true;
-    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
-    off.classList.add("blip"); off.classList.add("hide");
-    setTimeout(() => off.classList.remove("blip"), 250);
-    tune(true);
-  } else {
-    tuneId++; clearTimeout(warmTimer); clearTimeout(rescueTimer); phase = "off";
-    snow(false); $("sound").hidden = true;
-    try { player && player.stopVideo(); } catch (e) {}
-    off.classList.remove("hide"); off.classList.add("blip"); setTimeout(() => off.classList.remove("blip"), 300);
-  }
+  if (on) { off.classList.add("blip"); setTimeout(() => { off.classList.remove("blip"); off.classList.add("hide"); tune(); }, 250); }
+  else { tuneId++; snow(false); try { player && player.pauseVideo(); } catch (e) {} off.classList.remove("hide"); off.classList.add("blip"); setTimeout(() => off.classList.remove("blip"), 300); }
 }
 
 // ---- 畫面文字 ----
@@ -334,27 +299,20 @@ $("list").addEventListener("click", e => { const r = e.target.closest(".row"); i
 // ---- YouTube 播放器 ----
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player("yt", {
-    playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, modestbranding: 1 },
+    playerVars: { autoplay: 1, mute: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, modestbranding: 1 },
     events: {
-      onReady: () => { ytReady = true; if (on) tune(false); },
+      onReady: () => { ytReady = true; tune(false); },
       onStateChange: e => {
-        const S = YT.PlayerState;
-        if (e.data === S.PLAYING) {
-          clearTimeout(rescueTimer);
+        if (e.data === YT.PlayerState.PLAYING) {
           // 用播放器回報的實際長度校正節目表
           const np = nowPlaying(CHANNELS[cur]), real = player.getDuration();
           if (np && np.video.end == null && real > 0 && Math.abs(real - np.video.dur) > 3) { np.video.dur = Math.round(real); renderList(); }
-          if (phase === "loading") warmUp();
-          else if (phase === "rebuffer" || phase === "looping") show();
         }
-        if (e.data === S.BUFFERING && phase === "shown") { phase = "rebuffer"; snow(true); }   // 中途卡住：蓋回雪花，像訊號不良
-        if (e.data === S.PAUSED && phase === "shown" && !$("screen").classList.contains("touch")) { phase = "rebuffer"; snow(true); }
-        if (e.data === S.ENDED) tune(CHANNELS[cur].videos.length > 1);
+        if (e.data === YT.PlayerState.ENDED) tune(CHANNELS[cur].videos.length > 1);
       },
       onError: e => {
         const np = nowPlaying(CHANNELS[cur]);
         const why = (e.data === 101 || e.data === 150) ? "這部影片的上傳者不允許嵌入播放，請換一部" : "這部影片目前無法播放（錯誤 " + e.data + "）";
-        clearTimeout(rescueTimer); clearTimeout(warmTimer);
         $("sound").hidden = true; snow(false);
         const link = np ? '<br><a href="https://www.youtube.com/watch?v=' + encodeURIComponent(np.video.id) + '&t=' + ((np.video.start || 0) + Math.floor(np.offset)) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a>' : "";
         showMsg('<div class="card">' + why + '<small>' + esc(np ? np.video.title : "") + link + '</small></div>', true);
@@ -364,21 +322,9 @@ window.onYouTubeIframeAPIReady = () => {
 };
 const tag = document.createElement("script");
 tag.src = "https://www.youtube.com/iframe_api";
-tag.onerror = () => { ytFailed = true; if (on) tune(false); };
+tag.onerror = () => { ytFailed = true; tune(false); };
 document.head.appendChild(tag);
-setTimeout(() => { if (!ytReady && !ytFailed) { ytFailed = true; if (on) tune(false); } }, 5000);
-
-// 片段播到 end 時：只有一部就直接跳回開頭（不會出現 YouTube 的播完畫面），有多部就轉到下一部
-setInterval(() => {
-  if (!on || phase !== "shown" || !player || !ytReady) return;
-  const np = nowPlaying(CHANNELS[cur]);
-  if (!np || np.video.end == null) return;
-  let t = 0; try { t = player.getCurrentTime(); } catch (e) { return; }
-  if (t >= np.video.end - 0.2) {
-    if (CHANNELS[cur].videos.length === 1) { phase = "looping"; player.seekTo(np.video.start || 0, true); }
-    else tune(true);
-  }
-}, 200);
+setTimeout(() => { if (!ytReady && !ytFailed) { ytFailed = true; tune(false); } }, 5000);
 
 // ---- 操作 ----
 $("chUp").onclick = () => step(1);
@@ -389,10 +335,8 @@ $("power").onclick = power;
 $("sound").onclick = unmute;
 // MENU：讓螢幕暫時可以點 15 秒，可以按 YouTube 自己的「略過廣告」
 $("menu").onclick = () => {
-  if (!on) return;
   const s = $("screen"), now = !s.classList.contains("touch");
   s.classList.toggle("touch", now); clearTimeout(touchTimer);
-  if (now) { clearTimeout(warmTimer); show(); }
   const o = $("osd"); o.textContent = now ? "觸控" : "CH " + pad(CHANNELS[cur].no); o.classList.add("on");
   clearTimeout(osd.t); osd.t = setTimeout(() => o.classList.remove("on"), 2000);
   if (now) touchTimer = setTimeout(() => s.classList.remove("touch"), 15000);
@@ -404,10 +348,14 @@ addEventListener("keydown", e => {
   else if (e.key === "ArrowLeft") vol(-10);
   else if (e.key === "p" || e.key === "P") power();
 });
-setInterval(() => { renderNow(nowPlaying(CHANNELS[cur])); renderList(); }, 1000);
+setInterval(() => { if (on) { renderNow(nowPlaying(CHANNELS[cur])); renderList(); } }, 1000);
 
-// 一開始是關機狀態，等使用者按 POWER
+// 開機
+$("sound").hidden = false;
+$("led").classList.add("on");
+snow(true);
 renderNow(nowPlaying(CHANNELS[cur])); renderList();
+setTimeout(() => $("off").classList.add("hide"), 200);
 }
 </script>
 </body>
