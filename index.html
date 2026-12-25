@@ -61,12 +61,18 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
 .grille{height:30px;max-width:150px;background:repeating-linear-gradient(90deg,#4e4d4a 0 3px,#0000 3px 7px);border-radius:3px;opacity:.75;
  box-shadow:inset 0 1px 0 #0003}
 .brand{font:900 clamp(11px,1.8vw,14px)/1 "Noto Sans TC",sans-serif;letter-spacing:.22em;color:#3f3e3b;text-shadow:0 1px 0 #d6d5d1;text-align:center}
-.keys{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.keys{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px}
 .key{width:40px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
  font:700 9px/1 "Noto Sans TC",sans-serif;color:#3a3936}
 .key::before{content:"";display:block;width:24px;height:11px;border-radius:3px;background:linear-gradient(180deg,#d3d2ce,#9e9d99);box-shadow:0 2px 0 #5f5e5a,0 3px 3px #0005}
 .key:active::before{transform:translateY(2px);box-shadow:0 0 0 #5f5e5a}
 .key.pw::before{width:28px;background:linear-gradient(180deg,#c9c8c4,#8f8e8a)}
+.key.menu::before{width:14px;height:8px;border-radius:2px}
+.screen.touch #yt{pointer-events:auto}
+.screen.touch{box-shadow:0 0 0 3px var(--accent)}
+.login{max-width:820px;margin:10px auto 0;text-align:end;font-size:13px}
+.login a{color:var(--muted)}
+.login a:hover{color:var(--ink)}
 .led{width:7px;height:7px;border-radius:50%;background:#411;box-shadow:inset 0 1px 2px #000;margin-right:6px}
 .led.on{background:#3f6;box-shadow:0 0 7px #3f6}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -123,10 +129,12 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
     <button class="key" id="volUp" aria-label="音量大">VOL＋</button>
     <button class="key" id="chDown" aria-label="上一台">CH▼</button>
     <button class="key" id="chUp" aria-label="下一台">CH▲</button>
+    <button class="key menu" id="menu" aria-label="觸控模式：讓螢幕可以點，用來按略過廣告">MENU</button>
    </div>
   </div>
  </div>
  <div class="feet"><i></i><i></i></div>
+ <p class="login"><a href="https://www.youtube.com/" target="_blank" rel="noopener">登入 YouTube 帳號</a>（Premium 帳號才會沒有廣告）</p>
 
  <section class="now" aria-live="polite">
   <div class="ch" id="nowCh">01</div><b id="nowTitle">開機中</b>
@@ -144,12 +152,13 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 {
 // =====================================================================
 //  頻道設定：要加影片，就在 videos 裡多加一行 { id, title, dur }
-//  id   = YouTube 網址 watch?v= 後面那串
-//  dur  = 影片長度（秒）。不確定就先填估計值，播放時會自動用實際長度校正
+//  id    = YouTube 網址 watch?v= 後面那串
+//  dur   = 影片長度（秒）。不確定就先填估計值，播放時會自動用實際長度校正
+//  start / end（可省略）= 只播這一段，單位秒。有填 end 就不用填 dur
 // =====================================================================
 const CHANNELS = [
   { no: 1, name: "民視戲劇台", videos: [
-      { id: "xGk9xcaVfso", title: "飛龍在天 第 1 集", dur: 2580 },  // 長度為估計值（約 43 分）
+      { id: "xGk9xcaVfso", title: "飛龍在天 第 1 集（前 10 秒）", start: 0, end: 10 },
       // { id: "影片ID", title: "飛龍在天 第 2 集", dur: 2585 },
   ]},
   { no: 2, name: "（空頻道：放你的卡通）", videos: [
@@ -169,20 +178,22 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const pad = n => String(n).padStart(2, "0");
 const clock = s => { s = Math.floor(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60); return (h ? h + ":" + pad(m) : m) + ":" + pad(s%60); };
 
+const len = v => v.end != null ? v.end - (v.start || 0) : v.dur;
+let touchTimer = 0;
 let cur = 0, on = true, volume = 60, muted = true, player = null, ytReady = false, ytFailed = false, snowTimer = 0, tuneId = 0;
 
 // ---- 24 小時排程：(現在 - 開播時間) 對總長取餘數，找出此刻播哪一部、從第幾秒 ----
 function nowPlaying(ch) {
   const list = ch.videos;
   if (!list.length) return null;
-  const total = list.reduce((a, v) => a + v.dur, 0);
+  const total = list.reduce((a, v) => a + len(v), 0);
   let t = ((Date.now() - EPOCH) / 1000) % total;
   if (t < 0) t += total;
   for (let i = 0; i < list.length; i++) {
-    if (t < list[i].dur) return { video: list[i], index: i, offset: t, left: list[i].dur - t };
-    t -= list[i].dur;
+    if (t < len(list[i])) return { video: list[i], index: i, offset: t, left: len(list[i]) - t };
+    t -= len(list[i]);
   }
-  return { video: list[0], index: 0, offset: 0, left: list[0].dur };
+  return { video: list[0], index: 0, offset: 0, left: len(list[0]) };
 }
 
 // ---- 雪花雜訊 + 沙沙聲 ----
@@ -241,7 +252,8 @@ function tune(withSnow = true) {
     if (ytFailed) { snow(false); $("sound").hidden = true; showMsg(blockedCard(np), true); return; }
     if (!ytReady) { snow(true); return; }
     showMsg("", false);
-    player.loadVideoById({ videoId: np.video.id, startSeconds: Math.floor(np.offset) });
+    const v = np.video, from = (v.start || 0) + Math.floor(np.offset);
+    player.loadVideoById(v.end != null ? { videoId: v.id, startSeconds: from, endSeconds: v.end } : { videoId: v.id, startSeconds: from });
     applyVolume();
     setTimeout(() => { if (id === tuneId) snow(false); }, 400);
   }, withSnow ? SNOW_MS : 0);
@@ -249,7 +261,7 @@ function tune(withSnow = true) {
 function blockedCard(np) {
   return '<div class="card">這個預覽頁不允許載入 YouTube 播放器<small>現在這台應該播：' + esc(np.video.title) + '，從 ' + clock(np.offset) +
     ' 開始<br>放到 GitHub Pages 等一般網站上就能直接播放<br><a href="https://www.youtube.com/watch?v=' + encodeURIComponent(np.video.id) +
-    '&t=' + Math.floor(np.offset) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a></small></div>';
+    '&t=' + ((np.video.start || 0) + Math.floor(np.offset)) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a></small></div>';
 }
 function step(d) { cur = (cur + d + CHANNELS.length) % CHANNELS.length; tune(); }
 
@@ -294,15 +306,15 @@ window.onYouTubeIframeAPIReady = () => {
         if (e.data === YT.PlayerState.PLAYING) {
           // 用播放器回報的實際長度校正節目表
           const np = nowPlaying(CHANNELS[cur]), real = player.getDuration();
-          if (np && real > 0 && Math.abs(real - np.video.dur) > 3) { np.video.dur = Math.round(real); renderList(); }
+          if (np && np.video.end == null && real > 0 && Math.abs(real - np.video.dur) > 3) { np.video.dur = Math.round(real); renderList(); }
         }
-        if (e.data === YT.PlayerState.ENDED) tune();
+        if (e.data === YT.PlayerState.ENDED) tune(CHANNELS[cur].videos.length > 1);
       },
       onError: e => {
         const np = nowPlaying(CHANNELS[cur]);
         const why = (e.data === 101 || e.data === 150) ? "這部影片的上傳者不允許嵌入播放，請換一部" : "這部影片目前無法播放（錯誤 " + e.data + "）";
         $("sound").hidden = true; snow(false);
-        const link = np ? '<br><a href="https://www.youtube.com/watch?v=' + encodeURIComponent(np.video.id) + '&t=' + Math.floor(np.offset) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a>' : "";
+        const link = np ? '<br><a href="https://www.youtube.com/watch?v=' + encodeURIComponent(np.video.id) + '&t=' + ((np.video.start || 0) + Math.floor(np.offset)) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a>' : "";
         showMsg('<div class="card">' + why + '<small>' + esc(np ? np.video.title : "") + link + '</small></div>', true);
       }
     }
@@ -321,6 +333,14 @@ $("volUp").onclick = () => vol(10);
 $("volDown").onclick = () => vol(-10);
 $("power").onclick = power;
 $("sound").onclick = unmute;
+// MENU：讓螢幕暫時可以點 15 秒，可以按 YouTube 自己的「略過廣告」
+$("menu").onclick = () => {
+  const s = $("screen"), now = !s.classList.contains("touch");
+  s.classList.toggle("touch", now); clearTimeout(touchTimer);
+  const o = $("osd"); o.textContent = now ? "觸控" : "CH " + pad(CHANNELS[cur].no); o.classList.add("on");
+  clearTimeout(osd.t); osd.t = setTimeout(() => o.classList.remove("on"), 2000);
+  if (now) touchTimer = setTimeout(() => s.classList.remove("touch"), 15000);
+};
 addEventListener("keydown", e => {
   if (e.key === "ArrowUp") { e.preventDefault(); step(1); }
   else if (e.key === "ArrowDown") { e.preventDefault(); step(-1); }
