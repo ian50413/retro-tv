@@ -178,20 +178,23 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 //  start / end（可省略）= 只播這一段，單位秒。有填 end 就不用填 dur
 // =====================================================================
 const CHANNELS = [
-  { no: 1, name: "民視戲劇台", videos: [
-      { id: "xGk9xcaVfso", title: "飛龍在天 第 1 集（前 10 秒）", start: 0, end: 10 },
-      // { id: "影片ID", title: "飛龍在天 第 2 集", dur: 2585 },
-  ]},
   { no: 2, name: "（空頻道：放你的卡通）", videos: [
       // { id: "影片ID", title: "節目名稱", dur: 1320 },
   ]},
   { no: 3, name: "（空頻道：放廣告或 MV）", videos: [
       // { id: "影片ID", title: "節目名稱", dur: 240 },
   ]},
+  { no: 6, name: "民視戲劇台", videos: [
+      { id: "xGk9xcaVfso", title: "飛龍在天 第 1 集（前 10 秒）", start: 0, end: 10 },
+      // { id: "影片ID", title: "飛龍在天 第 2 集", dur: 2585 },
+  ]},
 ];
+// 打開網頁時先轉到哪一台
+const START_CH = 6;
 // 開播時間：所有頻道從這一刻開始算起（2027/1/1 00:00 台北時間）
 const EPOCH = Date.UTC(2026, 11, 31, 16, 0, 0);
-const SNOW_MS = 750;
+const SNOW_MS = 750;         // 轉台時雪花多久（毫秒）
+const POWER_SNOW_MS = 1200;  // 開機時雪花多久（毫秒）
 // =====================================================================
 
 const $ = id => document.getElementById(id);
@@ -201,7 +204,7 @@ const clock = s => { s = Math.floor(s); const h = Math.floor(s/3600), m = Math.f
 
 const len = v => v.end != null ? v.end - (v.start || 0) : v.dur;
 let touchTimer = 0;
-let cur = 0, on = true, volume = 60, muted = true, player = null, ytReady = false, ytFailed = false, snowTimer = 0, tuneId = 0;
+let waitPlay = 0, cur = Math.max(0, CHANNELS.findIndex(c => c.no === START_CH)), on = true, volume = 60, muted = true, player = null, ytReady = false, ytFailed = false, snowTimer = 0, tuneId = 0;
 
 // ---- 24 小時排程：(現在 - 開播時間) 對總長取餘數，找出此刻播哪一部、從第幾秒 ----
 function nowPlaying(ch) {
@@ -266,18 +269,24 @@ function tune(withSnow = true) {
   if (!on) return;
   const id = ++tuneId, ch = CHANNELS[cur], np = nowPlaying(ch);
   osd(); renderNow(np); renderList();
-  if (withSnow) snow(true, SNOW_MS);
+  const snowMs = withSnow ? (tune.power ? POWER_SNOW_MS : SNOW_MS) : 0;
+  tune.power = false;
+  if (withSnow) snow(true, snowMs);
+  try { player && ytReady && player.pauseVideo(); } catch (e) {}
   setTimeout(() => {
     if (id !== tuneId || !on) return;
     if (!np) { showMsg("", false); snow(true); $("nowInfo").textContent = "這一台還沒有節目，在程式最上面的 CHANNELS 加影片就會開播。"; return; }
     if (ytFailed) { snow(false); $("sound").hidden = true; showMsg(blockedCard(np), true); return; }
     if (!ytReady) { snow(true); return; }
     showMsg("", false);
-    const v = np.video, from = (v.start || 0) + Math.floor(np.offset);
+    const np2 = nowPlaying(ch) || np;   // 雪花跑完的這一刻重新對時間
+    const v = np2.video, from = (v.start || 0) + Math.floor(np2.offset);
     player.loadVideoById(v.end != null ? { videoId: v.id, startSeconds: from, endSeconds: v.end } : { videoId: v.id, startSeconds: from });
     applyVolume();
-    setTimeout(() => { if (id === tuneId) snow(false); }, 400);
-  }, withSnow ? SNOW_MS : 0);
+    // 雪花跑完才載入，影片真的開始播的那一刻才撤掉雪花
+    waitPlay = id;
+    setTimeout(() => { if (waitPlay === id && id === tuneId) { waitPlay = 0; snow(false); } }, 6000);
+  }, snowMs);
 }
 function blockedCard(np) {
   return '<div class="card">這個預覽頁不允許載入 YouTube 播放器<small>現在這台應該播：' + esc(np.video.title) + '，從 ' + clock(np.offset) +
@@ -296,7 +305,7 @@ function unmute() { muted = false; $("sound").hidden = true; applyVolume(); try 
 function power() {
   on = !on; $("led").classList.toggle("on", on);
   const off = $("off");
-  if (on) { off.classList.add("blip"); setTimeout(() => { off.classList.remove("blip"); off.classList.add("hide"); tune(); }, 250); }
+  if (on) { off.classList.add("blip"); setTimeout(() => { off.classList.remove("blip"); off.classList.add("hide"); tune.power = true; tune(); }, 250); }
   else { tuneId++; snow(false); try { player && player.pauseVideo(); } catch (e) {} off.classList.remove("hide"); off.classList.add("blip"); setTimeout(() => off.classList.remove("blip"), 300); }
 }
 
@@ -325,6 +334,7 @@ window.onYouTubeIframeAPIReady = () => {
       onReady: () => { ytReady = true; tune(false); },
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING) {
+          if (waitPlay && waitPlay === tuneId) { waitPlay = 0; snow(false); }
           // 用播放器回報的實際長度校正節目表
           const np = nowPlaying(CHANNELS[cur]), real = player.getDuration();
           if (np && np.video.end == null && real > 0 && Math.abs(real - np.video.dur) > 3) { np.video.dur = Math.round(real); renderList(); }
