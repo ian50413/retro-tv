@@ -1,0 +1,55 @@
+# 懷舊電視台 交接文件（2026-12-26）
+
+## 這個專案在做什麼
+一個 2000 年代初期映像管電視造型的網頁：有轉台、音量、電源鍵，轉台有雪花雜訊和沙沙聲，開關機有音效，螢幕裡播節目。分成兩個版本，程式架構相同、只差影片來源。
+
+| 版本 | 影片來源 | 位置 |
+|---|---|---|
+| 公開版 | YouTube 嵌入（IFrame Player API） | GitHub repo `ian50413/retro-tv`（public），GitHub Pages：https://ian50413.github.io/retro-tv/ |
+| 私人版 | 本機影片檔（`<video>`），放在 `videos/` 資料夾 | 程式碼在 repo 的 `local/`（不含影片檔）；實際播放在 Ian 電腦上的 retro-tv-local 資料夾 |
+
+兩個版本都是單一檔案 `index.html`（CSS、JS 全部寫在裡面，沒有 build step）。
+
+## repo 結構
+- `index.html`：公開版（GitHub Pages 首頁）。
+- `local/index.html`、`local/README.txt`、`local/videos/PUT-VIDEOS-HERE.txt`：私人版。影片檔（*.mp4 等）被 .gitignore 擋掉，絕對不要提交。
+- `tools/make_local.py`：從公開版產生私人版。外觀改在公開版 `index.html`，播放邏輯改在 `tools/local_script.js`，再跑 `python3 tools/make_local.py index.html local/index.html`。
+- `tools/sfx.js`：開關機合成音效那段程式（兩版共用，已內嵌在兩個 index.html 裡）。
+- `docs/HANDOVER.md`：本文件。
+
+## 設定（在 `<script>` 最上面）
+- `CHANNELS`：頻道清單，每台 `{ no, name, videos: [...] }`。
+  - 公開版影片：`{ id: "YouTube ID", title, dur }`，或用 `start` / `end`（秒）只播一段。
+  - 私人版影片：`{ file: "videos/xxx.mp4", title }`，長度自動讀取，也可加 `start` / `end`。
+  - 私人版另有 `ads: [ { file, title } ]`：節目前先播的廣告，照順序播完直接切進節目（中間不跑雪花），找不到檔案自動跳過。
+- 目前頻道：CH 02、CH 03 空的（顯示雪花＝無訊號），CH 06 民視戲劇台＝《飛龍在天》第 1 集前 10 秒（公開版 YouTube ID `xGk9xcaVfso`，私人版 `videos/feilong-01.mp4`，廣告 `videos/ad-06.mp4`）。
+- `START_CH = 6`：開機先停的台。
+- `LIVE_SCHEDULE = false`：切到哪一台才從第一支的開頭播，全部播完停在彩條（「播映完畢」），轉台回來重播。改成 `true` 就變回照 `EPOCH`（2027/1/1 00:00 台北）24 小時輪播。
+- `SNOW_MS = 750`（轉台雪花）、`POWER_SNOW_MS = 1200`（開機雪花）：雪花跑完才開始播影片。
+- `SFX_FILES = { on: "", off: "" }`：開關機音效檔路徑；留空用 WebAudio 合成音效（開機：喀＋消磁嗡聲＋劈啪＋15.7kHz 高頻；關機：喀＋往下掉的咻聲）。
+
+## 兩個版本的行為差異
+- 公開版：打開網頁電視就是開著的（瀏覽器規定先靜音自動播，出現「按一下開聲音」）。有 MENU 鍵（15 秒觸控模式，可按 YouTube 自己的略過廣告）和「登入 YouTube 帳號」連結。
+- 私人版：打開時是關機狀態，螢幕外下方有「電視目前關著，按右下角的 POWER 開機」提示，開機後消失；按 POWER 這一下取得帶聲音播放的權限。有「臨時換一支影片檔到現在這一台」的檔案選擇。
+
+## 外觀（Ian 已確認的方向）
+- 灰黑色金屬灰機殼（參考 TECO 映像管電視），品牌字 SUNRISE（自創，不用真實品牌）。
+- 螢幕四角大圓弧、往前凸的玻璃（中亮邊暗、左上反光）、掃描線、外框往內凹一階。
+- 做舊：大大小小的刮痕（SVG 產生，機殼和外框都有）＋淡淡的灰色污漬。不要泛黃、不要側面厚度（試過，Ian 取消了）。
+- 下方面板：左喇叭孔、中間品牌、右邊 POWER / VOL− / VOL＋ / CH▼ / CH▲（公開版多一個 MENU）。
+
+## 試過但放棄的做法
+- 放大裁切畫面藏 YouTube 介面：Ian 不要裁切（會切到燒在畫面下方的字幕）。
+- 雪花蓋住 YouTube 開頭介面、跳時間對齊：手機上開機和循環時還是會閃出介面，已還原。結論是 YouTube 嵌入一定會露出自己的介面，要完全乾淨只能用私人版的本機影片。
+
+## 限制和注意事項
+- 版權：《飛龍在天》是民視的作品，影片檔只能留在私人版、Ian 自己的電腦，不能放進公開 repo 或公開網站。
+- 公開版要加廣告，廣告影片得先上傳到 YouTube（不公開也可以）。
+- GitHub Pages 免費帳號只能用 public repo。
+- claude.ai 的 artifact 預覽頁不允許嵌入 YouTube，只能在 GitHub Pages 這類一般網站上測。
+- 雲端瀏覽器常被 YouTube 當成機器人擋（顯示「不允許嵌入」），實際能不能播要用 Ian 的手機或電腦確認。
+- Ian 的習慣：私人版小改動只給 `index.html` 讓他蓋掉舊的，要完整發布時再給整包壓縮檔。用繁體中文溝通。
+
+## 還沒做的點子
+- 換成真實錄音的開關機音效：BigSoundBank 的「Cathode screen off」#1–#4 是 CC0（可免費使用、轉發，不用標註），Ian 要試聽後挑；開機聲還沒找到確定授權的。
+- 公開版加廣告。

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>懷舊電視台（私人版）</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--wall:#1f3a36;--wall2:#18302c;--ink:#f1ead8;--muted:#b9b29d;--body:#c9c7c0;--body2:#9c9a93;--edge:#6e6c66;--osd:#5dff7a;--accent:#ffb43a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;
+ background:repeating-linear-gradient(90deg,var(--wall) 0 46px,var(--wall2) 46px 92px)}
+header{max-width:1000px;margin:0 auto;padding:28px 16px 8px}
+h1{margin:0;font-weight:900;font-size:clamp(30px,5vw,46px);line-height:1.05;letter-spacing:.02em}
+header p{margin:6px 0 0;color:var(--muted)}
+main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
+
+/* ---------- TV（照 2000 年前後的銀灰色映像管電視，做舊） ---------- */
+:root{
+ --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .2 0 0 0 0 .21 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ --stain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .16 0 0 0 0 .14 2.4 0 0 0 -1.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+ --scratch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='700'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M528 134L532 137' stroke='%23fff' stroke-opacity='0.16' stroke-width='0.56'/%3E%3Cpath d='M873 472L881 472' stroke='%23fff' stroke-opacity='0.16' stroke-width='0.58'/%3E%3Cpath d='M371 102L380 107' stroke='%23fff' stroke-opacity='0.34' stroke-width='0.47'/%3E%3Cpath d='M107 292L111 294' stroke='%23fff' stroke-opacity='0.12' stroke-width='0.58'/%3E%3Cpath d='M426 642L430 644' stroke='%23fff' stroke-opacity='0.32' stroke-width='0.38'/%3E%3Cpath d='M415 171L423 170' stroke='%23fff' stroke-opacity='0.34' stroke-width='0.64'/%3E%3Cpath d='M98 532L106 527' stroke='%23000' stroke-opacity='0.20' stroke-width='0.80'/%3E%3Cpath d='M22 574L24 586' stroke='%23000' stroke-opacity='0.19' stroke-width='0.77'/%3E%3Cpath d='M508 310L499 319' stroke='%23fff' stroke-opacity='0.15' stroke-width='0.80'/%3E%3Cpath d='M890 277L886 284' stroke='%23000' stroke-opacity='0.16' stroke-width='0.79'/%3E%3Cpath d='M190 463L203 468' stroke='%23fff' stroke-opacity='0.22' stroke-width='0.41'/%3E%3Cpath d='M760 495L766 496' stroke='%23000' stroke-opacity='0.22' stroke-width='0.61'/%3E%3Cpath d='M112 123L117 130' stroke='%23fff' stroke-opacity='0.39' stroke-width='0.74'/%3E%3Cpath d='M899 292L911 294' stroke='%23fff' stroke-opacity='0.14' stroke-width='0.46'/%3E%3Cpath d='M208 330L202 334' stroke='%23fff' stroke-opacity='0.18' stroke-width='0.76'/%3E%3Cpath d='M588 497L600 500' stroke='%23fff' stroke-opacity='0.19' stroke-width='0.78'/%3E%3Cpath d='M661 615L650 615' stroke='%23fff' stroke-opacity='0.37' stroke-width='0.50'/%3E%3Cpath d='M2 309L14 303' stroke='%23fff' stroke-opacity='0.25' stroke-width='0.56'/%3E%3Cpath d='M4 165L9 178' stroke='%23000' stroke-opacity='0.18' stroke-width='0.79'/%3E%3Cpath d='M579 56L587 58' stroke='%23fff' stroke-opacity='0.21' stroke-width='0.36'/%3E%3Cpath d='M175 579L169 586' stroke='%23000' stroke-opacity='0.12' stroke-width='0.80'/%3E%3Cpath d='M685 196L689 199' stroke='%23fff' stroke-opacity='0.12' stroke-width='0.70'/%3E%3Cpath d='M624 400L629 401' stroke='%23000' stroke-opacity='0.19' stroke-width='0.61'/%3E%3Cpath d='M269 628L281 621' stroke='%23fff' stroke-opacity='0.22' stroke-width='0.79'/%3E%3Cpath d='M151 554L159 562' stroke='%23fff' stroke-opacity='0.32' stroke-width='0.58'/%3E%3Cpath d='M65 232L56 242' stroke='%23fff' stroke-opacity='0.25' stroke-width='0.46'/%3E%3Cpath d='M438 513L447 508' stroke='%23fff' stroke-opacity='0.17' stroke-width='0.72'/%3E%3Cpath d='M103 228L108 231' stroke='%23fff' stroke-opacity='0.16' stroke-width='0.80'/%3E%3Cpath d='M326 645L324 655' stroke='%23fff' stroke-opacity='0.25' stroke-width='0.52'/%3E%3Cpath d='M741 591L745 593' stroke='%23fff' stroke-opacity='0.23' stroke-width='0.55'/%3E%3Cpath d='M483 542L492 546' stroke='%23000' stroke-opacity='0.09' stroke-width='0.56'/%3E%3Cpath d='M711 459L720 464' stroke='%23fff' stroke-opacity='0.20' stroke-width='0.50'/%3E%3Cpath d='M564 80L574 77' stroke='%23fff' stroke-opacity='0.40' stroke-width='0.60'/%3E%3Cpath d='M475 33L488 35' stroke='%23fff' stroke-opacity='0.16' stroke-width='0.84'/%3E%3Cpath d='M214 139L219 138' stroke='%23000' stroke-opacity='0.17' stroke-width='0.57'/%3E%3Cpath d='M362 678L372 679' stroke='%23fff' stroke-opacity='0.27' stroke-width='0.69'/%3E%3Cpath d='M323 158L335 153' stroke='%23fff' stroke-opacity='0.26' stroke-width='0.41'/%3E%3Cpath d='M576 506L583 509' stroke='%23fff' stroke-opacity='0.28' stroke-width='0.39'/%3E%3Cpath d='M753 187L761 189' stroke='%23fff' stroke-opacity='0.35' stroke-width='0.52'/%3E%3Cpath d='M519 67L523 68' stroke='%23fff' stroke-opacity='0.24' stroke-width='0.66'/%3E%3Cpath d='M162 493L168 493' stroke='%23fff' stroke-opacity='0.26' stroke-width='0.54'/%3E%3Cpath d='M252 450L263 447' stroke='%23fff' stroke-opacity='0.17' stroke-width='0.61'/%3E%3Cpath d='M886 104L888 114' stroke='%23000' stroke-opacity='0.20' stroke-width='0.39'/%3E%3Cpath d='M288 19L300 25' stroke='%23fff' stroke-opacity='0.37' stroke-width='0.73'/%3E%3Cpath d='M685 495L694 489' stroke='%23fff' stroke-opacity='0.36' stroke-width='0.51'/%3E%3Cpath d='M869 373L871 382' stroke='%23fff' stroke-opacity='0.30' stroke-width='0.39'/%3E%3Cpath d='M178 700L184 703' stroke='%23fff' stroke-opacity='0.16' stroke-width='0.77'/%3E%3Cpath d='M538 278L546 277' stroke='%23fff' stroke-opacity='0.39' stroke-width='0.69'/%3E%3Cpath d='M898 139L886 142' stroke='%23fff' stroke-opacity='0.26' stroke-width='0.70'/%3E%3Cpath d='M363 0L372 -4' stroke='%23fff' stroke-opacity='0.31' stroke-width='0.71'/%3E%3Cpath d='M517 388L528 390' stroke='%23000' stroke-opacity='0.08' stroke-width='0.43'/%3E%3Cpath d='M336 378L347 382' stroke='%23000' stroke-opacity='0.16' stroke-width='0.60'/%3E%3Cpath d='M542 272L548 269' stroke='%23fff' stroke-opacity='0.27' stroke-width='0.48'/%3E%3Cpath d='M525 332L531 337' stroke='%23fff' stroke-opacity='0.31' stroke-width='0.54'/%3E%3Cpath d='M278 410L289 406' stroke='%23fff' stroke-opacity='0.14' stroke-width='0.61'/%3E%3Cpath d='M329 598L321 607' stroke='%23000' stroke-opacity='0.14' stroke-width='0.37'/%3E%3Cpath d='M334 234L341 234' stroke='%23fff' stroke-opacity='0.37' stroke-width='0.75'/%3E%3Cpath d='M202 46L208 42' stroke='%23000' stroke-opacity='0.19' stroke-width='0.63'/%3E%3Cpath d='M551 10L558 13' stroke='%23000' stroke-opacity='0.08' stroke-width='0.72'/%3E%3Cpath d='M106 435L112 437' stroke='%23000' stroke-opacity='0.14' stroke-width='0.69'/%3E%3Cpath d='M61 21L70 16' stroke='%23000' stroke-opacity='0.12' stroke-width='0.63'/%3E%3Cpath d='M343 564L332 569' stroke='%23fff' stroke-opacity='0.40' stroke-width='0.66'/%3E%3Cpath d='M123 664L116 667' stroke='%23fff' stroke-opacity='0.27' stroke-width='0.75'/%3E%3Cpath d='M371 699L370 703' stroke='%23000' stroke-opacity='0.12' stroke-width='0.36'/%3E%3Cpath d='M780 512L789 510' stroke='%23000' stroke-opacity='0.17' stroke-width='0.82'/%3E%3Cpath d='M851 421L856 421' stroke='%23000' stroke-opacity='0.17' stroke-width='0.46'/%3E%3Cpath d='M83 615L91 620' stroke='%23fff' stroke-opacity='0.15' stroke-width='0.72'/%3E%3Cpath d='M47 131L55 134' stroke='%23000' stroke-opacity='0.15' stroke-width='0.68'/%3E%3Cpath d='M250 388L257 388' stroke='%23fff' stroke-opacity='0.15' stroke-width='0.50'/%3E%3Cpath d='M295 90L306 86' stroke='%23fff' stroke-opacity='0.35' stroke-width='0.73'/%3E%3Cpath d='M815 79L826 85' stroke='%23fff' stroke-opacity='0.36' stroke-width='0.49'/%3E%3Cpath d='M678 405L684 403' stroke='%23fff' stroke-opacity='0.39' stroke-width='0.69'/%3E%3Cpath d='M759 481L766 480' stroke='%23fff' stroke-opacity='0.15' stroke-width='0.42'/%3E%3Cpath d='M470 389L481 383' stroke='%23fff' stroke-opacity='0.31' stroke-width='0.64'/%3E%3Cpath d='M131 575L142 577' stroke='%23000' stroke-opacity='0.20' stroke-width='0.48'/%3E%3Cpath d='M431 626L444 630' stroke='%23fff' stroke-opacity='0.40' stroke-width='0.58'/%3E%3Cpath d='M868 606L877 608' stroke='%23000' stroke-opacity='0.16' stroke-width='0.49'/%3E%3Cpath d='M333 391L342 391' stroke='%23fff' stroke-opacity='0.35' stroke-width='0.45'/%3E%3Cpath d='M360 349L368 350' stroke='%23fff' stroke-opacity='0.17' stroke-width='0.50'/%3E%3Cpath d='M752 564L762 565' stroke='%23fff' stroke-opacity='0.34' stroke-width='0.56'/%3E%3Cpath d='M492 585L499 588' stroke='%23fff' stroke-opacity='0.28' stroke-width='0.60'/%3E%3Cpath d='M741 444L749 444' stroke='%23000' stroke-opacity='0.18' stroke-width='0.64'/%3E%3Cpath d='M620 590L633 592' stroke='%23fff' stroke-opacity='0.13' stroke-width='0.47'/%3E%3Cpath d='M119 696L125 700' stroke='%23fff' stroke-opacity='0.34' stroke-width='0.68'/%3E%3Cpath d='M358 266L357 271' stroke='%23fff' stroke-opacity='0.27' stroke-width='0.73'/%3E%3Cpath d='M207 64L202 75' stroke='%23000' stroke-opacity='0.17' stroke-width='0.84'/%3E%3Cpath d='M74 14L86 14' stroke='%23fff' stroke-opacity='0.28' stroke-width='0.41'/%3E%3Cpath d='M451 355L460 358' stroke='%23000' stroke-opacity='0.17' stroke-width='0.57'/%3E%3Cpath d='M885 675L898 679' stroke='%23fff' stroke-opacity='0.16' stroke-width='0.77'/%3E%3Cpath d='M191 182L202 175' stroke='%23fff' stroke-opacity='0.31' stroke-width='0.64'/%3E%3Cpath d='M898 378L909 396' stroke='%23fff' stroke-opacity='0.39' stroke-width='0.74'/%3E%3Cpath d='M798 504L843 503' stroke='%23000' stroke-opacity='0.11' stroke-width='0.61'/%3E%3Cpath d='M580 429L630 399' stroke='%23fff' stroke-opacity='0.19' stroke-width='0.57'/%3E%3Cpath d='M540 629L582 633' stroke='%23fff' stroke-opacity='0.31' stroke-width='0.59'/%3E%3Cpath d='M769 663L814 638' stroke='%23000' stroke-opacity='0.21' stroke-width='0.80'/%3E%3Cpath d='M742 165L781 164' stroke='%23000' stroke-opacity='0.18' stroke-width='1.04'/%3E%3Cpath d='M481 399L510 386' stroke='%23fff' stroke-opacity='0.36' stroke-width='0.90'/%3E%3Cpath d='M67 593L119 583' stroke='%23fff' stroke-opacity='0.38' stroke-width='1.00'/%3E%3Cpath d='M810 338L798 356' stroke='%23fff' stroke-opacity='0.30' stroke-width='0.85'/%3E%3Cpath d='M248 204L264 212' stroke='%23000' stroke-opacity='0.18' stroke-width='0.58'/%3E%3Cpath d='M524 275L507 275' stroke='%23fff' stroke-opacity='0.24' stroke-width='0.72'/%3E%3Cpath d='M679 516L694 509' stroke='%23000' stroke-opacity='0.12' stroke-width='0.95'/%3E%3Cpath d='M859 403L901 395' stroke='%23000' stroke-opacity='0.12' stroke-width='0.81'/%3E%3Cpath d='M674 350L712 328' stroke='%23000' stroke-opacity='0.20' stroke-width='0.90'/%3E%3Cpath d='M613 389L654 368' stroke='%23000' stroke-opacity='0.12' stroke-width='0.89'/%3E%3Cpath d='M457 564L485 567' stroke='%23000' stroke-opacity='0.15' stroke-width='1.00'/%3E%3Cpath d='M679 622L707 628' stroke='%23fff' stroke-opacity='0.34' stroke-width='0.59'/%3E%3Cpath d='M97 462L122 466' stroke='%23000' stroke-opacity='0.10' stroke-width='0.56'/%3E%3Cpath d='M243 241L206 275' stroke='%23fff' stroke-opacity='0.19' stroke-width='1.06'/%3E%3Cpath d='M160 195L202 176' stroke='%23fff' stroke-opacity='0.12' stroke-width='0.78'/%3E%3Cpath d='M373 351L423 354' stroke='%23fff' stroke-opacity='0.25' stroke-width='0.89'/%3E%3Cpath d='M846 39L883 57' stroke='%23fff' stroke-opacity='0.35' stroke-width='0.58'/%3E%3Cpath d='M85 357L136 371' stroke='%23fff' stroke-opacity='0.30' stroke-width='0.86'/%3E%3Cpath d='M178 583L215 600' stroke='%23fff' stroke-opacity='0.20' stroke-width='0.89'/%3E%3Cpath d='M810 530L836 521' stroke='%23fff' stroke-opacity='0.21' stroke-width='1.09'/%3E%3Cpath d='M734 390L741 442' stroke='%23fff' stroke-opacity='0.15' stroke-width='0.76'/%3E%3Cpath d='M555 240L576 276' stroke='%23fff' stroke-opacity='0.23' stroke-width='0.96'/%3E%3Cpath d='M203 344L242 374' stroke='%23fff' stroke-opacity='0.21' stroke-width='0.68'/%3E%3Cpath d='M139 409L198 403' stroke='%23fff' stroke-opacity='0.23' stroke-width='0.58'/%3E%3Cpath d='M129 237L165 242' stroke='%23fff' stroke-opacity='0.31' stroke-width='0.90'/%3E%3Cpath d='M486 634L529 654' stroke='%23000' stroke-opacity='0.13' stroke-width='0.71'/%3E%3Cpath d='M788 264L832 253' stroke='%23fff' stroke-opacity='0.35' stroke-width='1.03'/%3E%3Cpath d='M513 470L527 461' stroke='%23000' stroke-opacity='0.14' stroke-width='0.80'/%3E%3Cpath d='M823 23L844 30' stroke='%23fff' stroke-opacity='0.30' stroke-width='0.70'/%3E%3Cpath d='M166 280L220 286' stroke='%23000' stroke-opacity='0.16' stroke-width='0.82'/%3E%3Cpath d='M879 457L898 467' stroke='%23fff' stroke-opacity='0.39' stroke-width='0.73'/%3E%3Cpath d='M584 290L628 297' stroke='%23fff' stroke-opacity='0.26' stroke-width='0.81'/%3E%3Cpath d='M470 287L514 276' stroke='%23fff' stroke-opacity='0.31' stroke-width='0.54'/%3E%3Cpath d='M98 164L133 186' stroke='%23fff' stroke-opacity='0.32' stroke-width='0.78'/%3E%3Cpath d='M468 577L491 592' stroke='%23fff' stroke-opacity='0.24' stroke-width='0.62'/%3E%3Cpath d='M779 492L800 522' stroke='%23fff' stroke-opacity='0.19' stroke-width='0.48'/%3E%3Cpath d='M740 673L792 659' stroke='%23fff' stroke-opacity='0.31' stroke-width='0.60'/%3E%3Cpath d='M655 22L692 12' stroke='%23000' stroke-opacity='0.16' stroke-width='0.83'/%3E%3Cpath d='M787 239L813 266' stroke='%23fff' stroke-opacity='0.40' stroke-width='1.10'/%3E%3Cpath d='M512 601L549 608' stroke='%23000' stroke-opacity='0.11' stroke-width='1.01'/%3E%3Cpath d='M891 418Q989 450 1062 474' stroke='%23fff' stroke-opacity='0.22' stroke-width='1.03'/%3E%3Cpath d='M445 127L511 167' stroke='%23fff' stroke-opacity='0.25' stroke-width='1.37'/%3E%3Cpath d='M764 497Q742 521 708 542' stroke='%23fff' stroke-opacity='0.27' stroke-width='1.32'/%3E%3Cpath d='M504 33L411 150' stroke='%23fff' stroke-opacity='0.33' stroke-width='1.22'/%3E%3Cpath d='M823 297Q812 345 782 367' stroke='%23fff' stroke-opacity='0.32' stroke-width='1.10'/%3E%3Cpath d='M459 355Q457 388 448 445' stroke='%23fff' stroke-opacity='0.36' stroke-width='0.76'/%3E%3Cpath d='M392 482Q435 495 475 510' stroke='%23fff' stroke-opacity='0.35' stroke-width='0.63'/%3E%3Cpath d='M599 699Q658 716 739 756' stroke='%23000' stroke-opacity='0.17' stroke-width='0.80'/%3E%3Cpath d='M366 259Q338 317 332 366' stroke='%23fff' stroke-opacity='0.20' stroke-width='0.80'/%3E%3Cpath d='M860 651Q874 700 875 769' stroke='%23000' stroke-opacity='0.09' stroke-width='1.06'/%3E%3Cpath d='M183 133Q156 196 121 262' stroke='%23fff' stroke-opacity='0.40' stroke-width='0.80'/%3E%3Cpath d='M479 243Q552 262 606 267' stroke='%23fff' stroke-opacity='0.30' stroke-width='1.27'/%3E%3Cpath d='M268 219L119 222' stroke='%23fff' stroke-opacity='0.34' stroke-width='0.85'/%3E%3Cpath d='M195 159L252 195' stroke='%23fff' stroke-opacity='0.19' stroke-width='1.02'/%3E%3Cpath d='M768 383l15 -2' stroke='%23fff' stroke-opacity='0.13' stroke-width='.5'/%3E%3Cpath d='M772 376l25 -3' stroke='%23fff' stroke-opacity='0.14' stroke-width='.5'/%3E%3Cpath d='M772 376l10 -1' stroke='%23fff' stroke-opacity='0.17' stroke-width='.5'/%3E%3Cpath d='M778 376l16 -2' stroke='%23fff' stroke-opacity='0.14' stroke-width='.5'/%3E%3Cpath d='M780 373l26 -3' stroke='%23fff' stroke-opacity='0.13' stroke-width='.5'/%3E%3Cpath d='M781 374l20 -2' stroke='%23fff' stroke-opacity='0.19' stroke-width='.5'/%3E%3Cpath d='M772 388l23 -3' stroke='%23fff' stroke-opacity='0.27' stroke-width='.5'/%3E%3Cpath d='M778 377l9 -1' stroke='%23fff' stroke-opacity='0.27' stroke-width='.5'/%3E%3Cpath d='M769 383l14 -2' stroke='%23fff' stroke-opacity='0.29' stroke-width='.5'/%3E%3Cpath d='M311 237l10 0' stroke='%23fff' stroke-opacity='0.22' stroke-width='.5'/%3E%3Cpath d='M310 241l22 1' stroke='%23fff' stroke-opacity='0.18' stroke-width='.5'/%3E%3Cpath d='M320 233l14 0' stroke='%23fff' stroke-opacity='0.14' stroke-width='.5'/%3E%3Cpath d='M312 239l21 1' stroke='%23fff' stroke-opacity='0.28' stroke-width='.5'/%3E%3Cpath d='M304 250l22 1' stroke='%23fff' stroke-opacity='0.28' stroke-width='.5'/%3E%3Cpath d='M117 549l22 7' stroke='%23fff' stroke-opacity='0.14' stroke-width='.5'/%3E%3Cpath d='M121 547l9 3' stroke='%23fff' stroke-opacity='0.29' stroke-width='.5'/%3E%3Cpath d='M127 553l22 7' stroke='%23fff' stroke-opacity='0.24' stroke-width='.5'/%3E%3Cpath d='M127 548l16 5' stroke='%23fff' stroke-opacity='0.17' stroke-width='.5'/%3E%3Cpath d='M118 536l19 6' stroke='%23fff' stroke-opacity='0.25' stroke-width='.5'/%3E%3Cpath d='M135 550l19 6' stroke='%23fff' stroke-opacity='0.22' stroke-width='.5'/%3E%3Cpath d='M708 625l15 0' stroke='%23fff' stroke-opacity='0.29' stroke-width='.5'/%3E%3Cpath d='M722 626l23 0' stroke='%23fff' stroke-opacity='0.18' stroke-width='.5'/%3E%3Cpath d='M704 625l21 0' stroke='%23fff' stroke-opacity='0.18' stroke-width='.5'/%3E%3Cpath d='M718 631l9 0' stroke='%23fff' stroke-opacity='0.22' stroke-width='.5'/%3E%3Cpath d='M718 619l14 0' stroke='%23fff' stroke-opacity='0.17' stroke-width='.5'/%3E%3Cpath d='M654 346l16 -3' stroke='%23fff' stroke-opacity='0.20' stroke-width='.5'/%3E%3Cpath d='M667 347l18 -3' stroke='%23fff' stroke-opacity='0.18' stroke-width='.5'/%3E%3Cpath d='M657 356l12 -2' stroke='%23fff' stroke-opacity='0.28' stroke-width='.5'/%3E%3Cpath d='M654 352l14 -2' stroke='%23fff' stroke-opacity='0.21' stroke-width='.5'/%3E%3Cpath d='M647 346l19 -3' stroke='%23fff' stroke-opacity='0.19' stroke-width='.5'/%3E%3Cpath d='M666 347l22 -4' stroke='%23fff' stroke-opacity='0.28' stroke-width='.5'/%3E%3Cpath d='M787 194l11 -2' stroke='%23fff' stroke-opacity='0.13' stroke-width='.5'/%3E%3Cpath d='M793 194l11 -2' stroke='%23fff' stroke-opacity='0.13' stroke-width='.5'/%3E%3Cpath d='M778 207l16 -2' stroke='%23fff' stroke-opacity='0.23' stroke-width='.5'/%3E%3Cpath d='M785 209l15 -2' stroke='%23fff' stroke-opacity='0.14' stroke-width='.5'/%3E%3Cpath d='M795 194l12 -2' stroke='%23fff' stroke-opacity='0.17' stroke-width='.5'/%3E%3Cpath d='M790 205l24 -4' stroke='%23fff' stroke-opacity='0.15' stroke-width='.5'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tv{position:relative;margin:18px auto 0;max-width:820px;padding:clamp(16px,3.4vw,32px) clamp(16px,3.4vw,32px) 0;border-radius:26px 26px 16px 16px;
+ /* 左右兩側往後彎：中間亮、靠邊變暗，邊緣再一道反光 */
+ background:var(--scratch),var(--stain),var(--noise),
+  radial-gradient(ellipse at 4% 97%,#0000002e,#0000 30%),
+  radial-gradient(ellipse at 96% 3%,#00000024,#0000 26%),
+  linear-gradient(90deg,#00000059 0%,#0000 5%,#0000 94%,#00000073 100%),
+  linear-gradient(180deg,#ffffff1f 0%,#fff0 18%,#fff0 80%,#0000002e 100%),
+  linear-gradient(90deg,#77797b 0%,#8f9193 10%,#96989a 50%,#8a8c8e 88%,#6c6e70 100%);
+ box-shadow:0 34px 60px #000a,inset 0 3px 0 #b9bbbd,inset 0 -4px 0 #4f5153,inset 3px 0 0 #9fa1a3,inset -3px 0 0 #55575a}
+/* 螢幕外圈：往內凹一階的框 */
+.bezel{position:relative;padding:clamp(16px,3.6vw,32px);border-radius:30px;
+ background:var(--scratch) 37% 61%,var(--stain) 63% 20%,var(--noise),linear-gradient(160deg,#8d8f91,#7b7d80 55%,#6d6f72);
+ box-shadow:inset 0 4px 4px #a9abad,inset 0 -5px 8px #45474a,0 1px 0 #a7a9ab,0 -2px 0 #66686b}
+.bezel::before{content:"";position:absolute;inset:clamp(9px,2vw,18px);border-radius:24px;
+ background:linear-gradient(180deg,#121314,#26282a 60%,#35373a);box-shadow:inset 0 8px 14px #000e,inset 0 -2px 3px #ffffff1c}
+/* 映像管：四角大圓弧，往前凸 */
+.screen{position:relative;aspect-ratio:4/3;border-radius:10%/13%;overflow:hidden;background:#000;isolation:isolate;
+ box-shadow:0 0 0 2px #101110,0 6px 14px #000a}
+.screen>*{position:absolute;inset:0;width:100%;height:100%;border:0}
+#vid{object-fit:contain;background:#000;pointer-events:none}
+#snow{z-index:3;opacity:0;transition:opacity .12s}
+#snow.on{opacity:1}
+.scan{z-index:4;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0006 2px 3px);mix-blend-mode:multiply}
+/* 玻璃：中間亮、邊緣暗、左上反光，看起來往前鼓起 */
+.glass{z-index:5;pointer-events:none;border-radius:inherit;
+ background:
+  radial-gradient(ellipse 34% 22% at 28% 18%,#ffffff38,#fff0 72%),
+  radial-gradient(ellipse 70% 55% at 50% 44%,#ffffff0d,#fff0 70%),
+  radial-gradient(ellipse 115% 95% at 50% 50%,#0000 56%,#0000004d 80%,#000000b3 100%),
+  linear-gradient(172deg,#ffffff1a 0%,#fff0 38%);
+ box-shadow:inset 0 0 46px 10px #000c,inset 0 16px 24px -14px #ffffff40,inset 0 -10px 18px -10px #ffffff14}
+.glass::after{content:"";position:absolute;left:9%;right:9%;top:3.5%;height:22%;border-radius:50%/100% 100% 0 0;
+ border-top:2px solid #ffffff22;filter:blur(1px)}
+.osd{z-index:6;pointer-events:none;inset:auto;top:6%;right:7%;width:auto;height:auto;font:clamp(28px,6vw,54px)/1 VT323,monospace;color:var(--osd);text-shadow:0 0 6px #5dff7a99,2px 2px 0 #000;opacity:0;transition:opacity .3s}
+.osd.on{opacity:1}
+.vol{z-index:6;pointer-events:none;inset:auto 8% 9% 8%;width:auto;height:auto;font:clamp(18px,3.6vw,30px)/1 VT323,monospace;color:var(--osd);text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .3s}
+.vol.on{opacity:1}
+.msg{z-index:2;display:grid;place-content:center;gap:10px;text-align:center;padding:8%;color:#fff;font-weight:700;background:#000}
+.msg[hidden]{display:none}
+.bars{z-index:1;background:linear-gradient(90deg,#c0c0c0 0 14.28%,#c0c000 0 28.57%,#00c0c0 0 42.85%,#00c000 0 57.14%,#c000c0 0 71.42%,#c00000 0 85.71%,#0000c0 0)}
+.bars[hidden]{display:none}
+.card{background:#000c;border:2px solid #fff;padding:14px 18px;border-radius:6px;font-size:clamp(14px,2.4vw,18px);line-height:1.5}
+.card small{display:block;font-weight:400;color:#ddd;margin-top:6px}
+.card a{color:var(--accent)}
+.off{z-index:7;background:radial-gradient(ellipse at 38% 32%,#76837d,#46504c 55%,#262d2b 85%,#141816);transition:opacity .4s}
+.off::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 20px 6px #fff8;transform:translate(-50%,-50%) scale(0);transition:transform .25s}
+.off.blip::after{transform:translate(-50%,-50%) scale(1)}
+.off.hide{opacity:0;pointer-events:none}
+.sound{z-index:8;inset:auto;left:50%;bottom:8%;width:auto;height:auto;transform:translateX(-50%);
+ font:700 15px "Noto Sans TC",sans-serif;padding:10px 16px;min-height:44px;border-radius:999px;border:2px solid #fff;background:#000b;color:#fff;cursor:pointer;animation:pulse 1.4s infinite}
+.sound[hidden]{display:none}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #ffffff33}}
+
+/* 下方面板：左喇叭、中間品牌、右邊一排小按鈕 */
+.base{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:10px 4px 14px}
+.grille{height:30px;max-width:150px;background:repeating-linear-gradient(90deg,#3c3e40 0 3px,#0000 3px 7px);border-radius:3px;opacity:.75;
+ box-shadow:inset 0 1px 0 #0003}
+.brand{font:900 clamp(11px,1.8vw,14px)/1 "Noto Sans TC",sans-serif;letter-spacing:.22em;color:#2c2e30;text-shadow:0 1px 0 #a9abad;text-align:center}
+.keys{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px}
+.key{width:40px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ font:700 9px/1 "Noto Sans TC",sans-serif;color:#26282a}
+.key::before{content:"";display:block;width:24px;height:11px;border-radius:3px;background:linear-gradient(180deg,#b4b6b8,#87898c);box-shadow:0 2px 0 #4a4c4e,0 3px 3px #0005}
+.key:active::before{transform:translateY(2px);box-shadow:0 0 0 #5f5e5a}
+.key.pw::before{width:28px;background:linear-gradient(180deg,#a9abae,#7b7d80)}
+.powerhint{text-align:center;color:var(--muted);font-size:14px;margin:12px 0 0}
+.powerhint[hidden]{display:none}
+.pick{max-width:820px;margin:10px auto 0;text-align:end;font-size:13px}
+.pick label{color:var(--muted);text-decoration:underline;cursor:pointer}
+.pick label:hover{color:var(--ink)}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.led{width:7px;height:7px;border-radius:50%;background:#411;box-shadow:inset 0 1px 2px #000;margin-right:6px}
+.led.on{background:#3f6;box-shadow:0 0 7px #3f6}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.feet{display:flex;justify-content:space-between;max-width:660px;margin:0 auto}
+.feet i{display:block;width:80px;height:12px;background:#2a2826;border-radius:0 0 8px 8px}
+
+/* now playing + guide */
+.now{max-width:860px;margin:22px auto 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:baseline}
+.now .ch{font:48px/1 VT323,monospace;color:var(--accent)}
+.now b{font-size:clamp(19px,3vw,24px)}
+.now span{grid-column:2;color:var(--muted);font-size:15px}
+.guide{max-width:860px;margin:26px auto 0}
+.guide h2{font-size:22px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:#0003;margin-bottom:8px;cursor:pointer;border:2px solid #0000}
+.row.cur{border-color:var(--accent);background:#0005}
+.row .n{font:30px/1 VT323,monospace;color:var(--osd)}
+.row .t{font-weight:700}
+.row .s{color:var(--muted);font-size:14px}
+.row .tag{font-size:13px;color:var(--muted)}
+.hint{color:var(--muted);font-size:14px;margin-top:14px}
+kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;padding:0 5px}
+@media(max-width:520px){.grille{display:none}.base{grid-template-columns:auto minmax(0,1fr)}.brand{text-align:start}.key{width:36px}}
+@media(prefers-reduced-motion:reduce){.sound{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>懷舊電視台</h1>
+ <p>按 POWER 開機，按頻道鈕轉台，切到哪一台就從頭播。</p>
+</header>
+<main>
+ <div class="tv">
+  <div class="bezel">
+    <div class="screen" id="screen">
+     <div class="bars" id="bars" hidden></div>
+     <div class="msg" id="msg" hidden></div>
+     <video id="vid" playsinline preload="auto"></video>
+     <canvas id="snow"></canvas>
+     <div class="scan"></div>
+     <div class="glass"></div>
+     <div class="osd" id="osd">CH 01</div>
+     <div class="vol" id="vol"></div>
+     <div class="off" id="off"></div>
+     <button class="sound" id="sound" hidden>按一下開聲音</button>
+    </div>
+  </div>
+  <div class="base">
+   <div class="grille" aria-hidden="true"></div>
+   <div class="brand">SUNRISE</div>
+   <div class="keys">
+    <span class="led" id="led"></span>
+    <button class="key pw" id="power" aria-label="電源">POWER</button>
+    <button class="key" id="volDown" aria-label="音量小">VOL−</button>
+    <button class="key" id="volUp" aria-label="音量大">VOL＋</button>
+    <button class="key" id="chDown" aria-label="上一台">CH▼</button>
+    <button class="key" id="chUp" aria-label="下一台">CH▲</button>
+   </div>
+  </div>
+ </div>
+ <div class="feet"><i></i><i></i></div>
+ <p class="powerhint" id="powerHint">電視目前關著，按右下角的 POWER 開機</p>
+ <p class="pick"><label for="file">臨時換一支影片檔到現在這一台</label><input type="file" id="file" accept="video/*"></p>
+
+ <section class="now" aria-live="polite">
+  <div class="ch" id="nowCh">01</div><b id="nowTitle">開機中</b>
+  <span id="nowInfo"></span>
+ </section>
+
+ <section class="guide">
+  <h2>節目表</h2>
+  <div id="list"></div>
+  <p class="hint">鍵盤：<kbd>↑</kbd><kbd>↓</kbd> 轉台、<kbd>←</kbd><kbd>→</kbd> 音量、<kbd>P</kbd> 開關機。</p>
+ </section>
+</main>
+
+<script>
+{
+// =====================================================================
+//  頻道設定：影片檔放在這個網頁旁邊的 videos 資料夾裡
+//  file  = 影片檔的路徑，例如 "videos/feilong-01.mp4"（建議 mp4）
+//  title = 節目名稱
+//  start / end（可省略）= 只播這一段，單位秒；沒填 end 就播到影片結尾，長度會自動讀取
+//  ads（可省略）= 這一台節目前先播的廣告，照順序播完才進節目；找不到檔案會自動跳過
+// =====================================================================
+const CHANNELS = [
+  { no: 2, name: "（空頻道：放你的卡通）", videos: [
+      // { file: "videos/cartoon.mp4", title: "節目名稱" },
+  ]},
+  { no: 3, name: "（空頻道：放廣告或 MV）", videos: [
+      // { file: "videos/ad.mp4", title: "節目名稱" },
+  ]},
+  { no: 6, name: "民視戲劇台",
+    ads: [
+      { file: "videos/ad-06.mp4", title: "廣告" },
+    ],
+    videos: [
+      { file: "videos/feilong-01.mp4", title: "飛龍在天 第 1 集（前 10 秒）", start: 0, end: 10 },
+      // { file: "videos/feilong-02.mp4", title: "飛龍在天 第 2 集" },
+  ]},
+];
+// 開機時先轉到哪一台
+const START_CH = 6;
+// false：切到這一台才從第一支影片的開頭播，全部播完停在彩條，不會循環
+// true ：照開播時間 24 小時輪播，誰打開都看到同一個畫面
+const LIVE_SCHEDULE = false;
+// 開播時間：所有頻道從這一刻開始算起（2027/1/1 00:00 台北時間）
+const EPOCH = Date.UTC(2026, 11, 31, 16, 0, 0);
+const SNOW_MS = 750;         // 轉台時雪花多久（毫秒）
+const POWER_SNOW_MS = 1200;  // 開機時雪花多久（毫秒）
+// =====================================================================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const clock = s => { s = Math.floor(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60); return (h ? h + ":" + pad(m) : m) + ":" + pad(s%60); };
+const len = v => v.end != null ? v.end - (v.start || 0) : (v.dur || 0);
+const vid = $("vid");
+let cur = Math.max(0, CHANNELS.findIndex(c => c.no === START_CH)), on = false, volume = 70, muted = false, tuneId = 0, snowTimer = 0;
+
+// ---- 先讀出每支影片的長度 ----
+function probe(v) {
+  return new Promise(res => {
+    if (v.end != null && v.checked) return res();
+    const t = document.createElement("video");
+    t.preload = "metadata"; t.muted = true;
+    t.onloadedmetadata = () => { v.checked = true; v.missing = false; if (v.end == null) v.dur = Math.max(0, t.duration - (v.start || 0)); t.removeAttribute("src"); res(); };
+    t.onerror = () => { v.checked = true; v.missing = true; res(); };
+    t.src = v.file;
+  });
+}
+function probeAll() { return Promise.all(CHANNELS.flatMap(ch => [...(ch.ads || []), ...ch.videos].map(probe))); }
+
+// ---- 24 小時排程：(現在 - 開播時間) 對總長取餘數，找出此刻播哪一部、從第幾秒 ----
+// 這一台要播的順序：先廣告，再節目
+function playable(ch) {
+  (ch.ads || []).forEach(v => { v.isAd = true; });
+  return [...(ch.ads || []), ...ch.videos].filter(v => !v.missing && len(v) > 0);
+}
+function nowPlaying(ch) {
+  const list = playable(ch);
+  if (!list.length) return null;
+  const total = list.reduce((a, v) => a + len(v), 0);
+  let t = ((Date.now() - EPOCH) / 1000) % total;
+  if (t < 0) t += total;
+  for (const v of list) {
+    if (t < len(v)) return { video: v, offset: t, left: len(v) - t, count: list.length };
+    t -= len(v);
+  }
+  return { video: list[0], offset: 0, left: len(list[0]), count: list.length };
+}
+
+// 這一台現在要播哪一支、從第幾秒
+function current(ch) {
+  if (LIVE_SCHEDULE) return nowPlaying(ch);
+  const list = playable(ch);
+  if (!list.length || ch.done) return null;
+  const i = Math.min(ch.idx || 0, list.length - 1);
+  return { video: list[i], offset: 0, left: len(list[i]), count: list.length, index: i };
+}
+
+// ---- 雪花雜訊 + 沙沙聲 ----
+const cv = $("snow"), cx = cv.getContext("2d");
+cv.width = 320; cv.height = 240;
+let snowRun = false, audio = null;
+function drawSnow() {
+  if (!snowRun) return;
+  const img = cx.createImageData(cv.width, cv.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const x = Math.random() * 255 | 0; d[i] = d[i+1] = d[i+2] = x; d[i+3] = 255; }
+  cx.putImageData(img, 0, 0);
+  requestAnimationFrame(drawSnow);
+}
+function hiss(ms) {
+  if (muted || !on) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const n = audio.sampleRate * ms / 1000, buf = audio.createBuffer(1, n, audio.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+    const src = audio.createBufferSource(), g = audio.createGain();
+    g.gain.value = 0.08 * volume / 100;
+    src.buffer = buf; src.connect(g).connect(audio.destination); src.start();
+  } catch (e) {}
+}
+function snow(onOff, ms) {
+  clearTimeout(snowTimer);
+  const was = snowRun;
+  snowRun = onOff; cv.classList.toggle("on", onOff);
+  if (onOff) { if (!was) drawSnow(); if (ms) hiss(ms); }
+}
+
+// ---- 開關機音效（用程式即時合成，不用另外放音效檔）----
+// 想換成自己的音效檔：把路徑填進來，例如 { on: "sounds/power-on.mp3", off: "sounds/power-off.mp3" }；留空就用合成音效
+const SFX_FILES = { on: "", off: "" };
+function ctx() {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === "suspended") audio.resume();
+  return audio;
+}
+function noiseBuf(a, sec) {
+  const b = a.createBuffer(1, Math.ceil(a.sampleRate * sec), a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function sfx(kind) {
+  const v = volume / 100;
+  if (!v) return;
+  if (SFX_FILES[kind]) {
+    const el = new Audio(SFX_FILES[kind]); el.volume = v;
+    el.play().catch(() => synth(kind, v));
+    return;
+  }
+  synth(kind, v);
+}
+function synth(kind, v) {
+  try {
+    const a = ctx(), t = a.currentTime + .01, out = a.createGain();
+    out.gain.value = v; out.connect(a.destination);
+    // 按下開關的「喀」
+    const ck = a.createBufferSource(), ckf = a.createBiquadFilter(), ckg = a.createGain();
+    ck.buffer = noiseBuf(a, .04); ckf.type = "highpass"; ckf.frequency.value = 1800;
+    ckg.gain.setValueAtTime(.5, t); ckg.gain.exponentialRampToValueAtTime(.001, t + .035);
+    ck.connect(ckf).connect(ckg).connect(out); ck.start(t);
+    if (kind === "on") {
+      // 消磁線圈的「嗡——」
+      [55, 110, 165].forEach((f, i) => {
+        const o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
+        o.type = "sawtooth"; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 500;
+        g.gain.setValueAtTime(0, t + .04); g.gain.linearRampToValueAtTime(.2 / (i + 1), t + .09);
+        g.gain.exponentialRampToValueAtTime(.001, t + 1.3);
+        o.connect(lp).connect(g).connect(out); o.start(t + .04); o.stop(t + 1.4);
+      });
+      // 高壓啟動時細小的「劈啪」
+      const cr = a.createBufferSource(), crf = a.createBiquadFilter(), crg = a.createGain();
+      cr.buffer = noiseBuf(a, .6); crf.type = "bandpass"; crf.frequency.value = 3000; crf.Q.value = .7;
+      crg.gain.setValueAtTime(.0001, t + .1); crg.gain.exponentialRampToValueAtTime(.12, t + .15);
+      crg.gain.exponentialRampToValueAtTime(.001, t + .6);
+      cr.connect(crf).connect(crg).connect(out); cr.start(t + .1);
+      // 映像管特有的高頻「吱——」（15.7 kHz，年紀越大越聽不到）
+      const wh = a.createOscillator(), whg = a.createGain(); wh.frequency.value = 15734;
+      whg.gain.setValueAtTime(0, t + .2); whg.gain.linearRampToValueAtTime(.015, t + .5);
+      whg.gain.linearRampToValueAtTime(0, t + 2);
+      wh.connect(whg).connect(out); wh.start(t + .2); wh.stop(t + 2.1);
+    } else {
+      // 關機時畫面縮成一個亮點的「咻」
+      const o = a.createOscillator(), g = a.createGain(); o.type = "sine";
+      o.frequency.setValueAtTime(900, t + .02); o.frequency.exponentialRampToValueAtTime(60, t + .35);
+      g.gain.setValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .4);
+      o.connect(g).connect(out); o.start(t + .02); o.stop(t + .45);
+      const n = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain();
+      n.buffer = noiseBuf(a, .45); nf.type = "lowpass";
+      nf.frequency.setValueAtTime(4000, t); nf.frequency.exponentialRampToValueAtTime(200, t + .35);
+      ng.gain.setValueAtTime(.15, t); ng.gain.exponentialRampToValueAtTime(.001, t + .38);
+      n.connect(nf).connect(ng).connect(out); n.start(t);
+    }
+  } catch (e) {}
+}
+
+// ---- 螢幕訊息 ----
+function showMsg(html, bars) {
+  $("msg").innerHTML = html; $("msg").hidden = !html;
+  $("bars").hidden = !bars;
+  $("msg").style.background = bars ? "transparent" : "";
+}
+function osd() {
+  const o = $("osd"); o.textContent = "CH " + pad(CHANNELS[cur].no); o.classList.add("on");
+  clearTimeout(osd.t); osd.t = setTimeout(() => o.classList.remove("on"), 2500);
+}
+function volOsd() {
+  const v = $("vol"); v.textContent = "音量 " + "█".repeat(Math.round(volume / 10)) + "░".repeat(10 - Math.round(volume / 10));
+  v.classList.add("on"); clearTimeout(volOsd.t); volOsd.t = setTimeout(() => v.classList.remove("on"), 1800);
+}
+
+// ---- 轉台 ----
+// 雪花先跑完，影片才從節目表此刻該播的那一秒開始播
+function tune(withSnow = true) {
+  if (!on) return;
+  const ch = CHANNELS[cur];
+  if (!LIVE_SCHEDULE && !tune.next) { ch.idx = 0; ch.done = false; }   // 切到這一台：從頭開始
+  const isNext = tune.next;   // 同一台接下一支（例如廣告接節目）：直接切過去，不跑雪花
+  tune.next = false;
+  const id = ++tuneId, np0 = current(ch);
+  if (!isNext) osd();
+  renderNow(); renderList();
+  const snowMs = withSnow && !isNext ? (tune.power ? POWER_SNOW_MS : SNOW_MS) : 0;
+  tune.power = false;
+  if (!isNext) snow(true, snowMs);
+  vid.pause();
+  if (!np0) {
+    const miss = ch.videos.filter(v => v.missing).map(v => esc(v.file));
+    showMsg(miss.length ? '<div class="card">找不到影片檔<small>' + miss.join("<br>") + '<br>請確認檔案放在 videos 資料夾、檔名和設定一致</small></div>' : "", !!miss.length);
+    if (miss.length) snow(false);
+    return;
+  }
+  showMsg("", false);
+  // 雪花期間先把影片檔載入，但不播
+  if (vid.dataset.file !== np0.video.file) { vid.dataset.file = np0.video.file; vid.src = np0.video.file; }
+  // 在按鈕的這一下先取得播放權限，馬上暫停，等雪花結束才真的播
+  let started = false;
+  applyVolume();
+  const unlock = vid.play();
+  if (unlock) unlock.then(() => { if (!started) vid.pause(); }).catch(() => {});
+  vid.pause();
+  setTimeout(() => {
+    if (id !== tuneId || !on) return;
+    const np = current(ch);
+    if (!np) return;
+    const go = () => {
+      if (id !== tuneId || !on) return;
+      started = true;
+      try { vid.currentTime = (np.video.start || 0) + np.offset; } catch (e) {}
+      applyVolume();
+      const done = () => { if (id === tuneId && on) snow(false); };
+      vid.play().then(done).catch(() => {
+        muted = true; applyVolume(); $("sound").hidden = false;
+        vid.play().then(done).catch(() => {});
+      });
+    };
+    if (vid.dataset.file !== np.video.file) { vid.dataset.file = np.video.file; vid.src = np.video.file; }
+    if (vid.readyState >= 1) go(); else vid.addEventListener("loadedmetadata", go, { once: true });
+  }, snowMs);
+}
+function step(d) { if (!on) return; cur = (cur + d + CHANNELS.length) % CHANNELS.length; tune(); }
+
+// 播到片段的 end 或影片結尾
+function finishVideo() {
+  const ch = CHANNELS[cur], np = current(ch);
+  if (!np) return;
+  if (LIVE_SCHEDULE) {
+    if (np.count === 1) { vid.currentTime = np.video.start || 0; vid.play().catch(() => {}); } else tune(true);
+    return;
+  }
+  if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(false); return; }
+  // 全部播完：停下來，顯示彩條（收播畫面），轉台再回來會從頭播
+  tuneId++; vid.pause(); ch.done = true; snow(false);
+  showMsg("", true); renderNow(); renderList();
+}
+vid.ontimeupdate = () => {
+  if (!on) return;
+  const np = current(CHANNELS[cur]);
+  if (!np || vid.dataset.file !== np.video.file || vid.paused) return;
+  if (np.video.end != null && vid.currentTime >= np.video.end - 0.05) finishVideo();
+};
+vid.onended = () => { if (on) finishVideo(); };
+vid.onerror = () => {
+  const np = current(CHANNELS[cur]);
+  if (np) np.video.missing = true;
+  tune(false);
+};
+
+// ---- 音量 / 電源 ----
+function applyVolume() { vid.volume = volume / 100; vid.muted = muted; }
+function vol(d) { if (!on) return; volume = Math.max(0, Math.min(100, volume + d)); if (d > 0 && muted) unmute(); applyVolume(); volOsd(); }
+function unmute() { muted = false; $("sound").hidden = true; applyVolume(); try { audio && audio.resume(); } catch (e) {} }
+function power() {
+  on = !on; $("led").classList.toggle("on", on); $("powerHint").hidden = on;
+  const off = $("off");
+  if (on) {
+    muted = false; $("sound").hidden = true;
+    sfx("on");
+    off.classList.add("blip", "hide"); setTimeout(() => off.classList.remove("blip"), 250);
+    tune.power = true; tune(true);
+  } else {
+    sfx("off");
+    tuneId++; snow(false); vid.pause(); $("sound").hidden = true;
+    off.classList.remove("hide"); off.classList.add("blip"); setTimeout(() => off.classList.remove("blip"), 300);
+  }
+}
+
+// ---- 畫面文字 ----
+function renderNow() {
+  const ch = CHANNELS[cur];
+  $("nowCh").textContent = pad(ch.no);
+  const list = playable(ch);
+  if (!list.length) { $("nowTitle").textContent = ch.name; $("nowInfo").textContent = "這一台還沒有節目，在 CHANNELS 加影片檔就會開播。"; return; }
+  if (LIVE_SCHEDULE) {
+    const np = nowPlaying(ch);
+    $("nowTitle").textContent = np.video.title;
+    $("nowInfo").textContent = ch.name + "・播到 " + clock(np.offset) + "，還剩 " + clock(np.left);
+    return;
+  }
+  if (ch.done) { $("nowTitle").textContent = list[list.length - 1].title; $("nowInfo").textContent = ch.name + "・播映完畢，轉台再回來會從頭播"; return; }
+  const np = current(ch), v = np.video;
+  const t = on && vid.dataset.file === v.file ? Math.max(0, vid.currentTime - (v.start || 0)) : 0;
+  $("nowTitle").textContent = v.isAd ? (v.title && v.title !== "廣告" ? "廣告時間・" + v.title : "廣告時間") : v.title;
+  $("nowInfo").textContent = ch.name + (on ? "・播到 " + clock(t) + "，還剩 " + clock(Math.max(0, len(v) - t)) : "・轉到這一台就會從頭播");
+}
+function renderList() {
+  $("list").innerHTML = CHANNELS.map((ch, i) => {
+    const all = playable(ch), shows = all.filter(v => !v.isAd);
+    const np = LIVE_SCHEDULE ? nowPlaying(ch) : (all.length ? { video: shows[0] || all[0], offset: 0, count: shows.length || all.length } : null);
+    return '<div class="row' + (i === cur ? ' cur' : '') + '" data-i="' + i + '"><div class="n">' + pad(ch.no) + '</div><div><div class="t">' +
+      esc(np ? np.video.title : "無訊號") + '</div><div class="s">' + esc(ch.name) + '</div></div><div class="tag">' +
+      (np ? np.count + " 部" + (LIVE_SCHEDULE ? "・播到 " + clock(np.offset) : "") : "待加入") + '</div></div>';
+  }).join("");
+}
+$("list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) { cur = +r.dataset.i; if (on) tune(); else { renderNow(); renderList(); } } });
+
+// ---- 臨時換一支影片檔到現在這一台（不用改程式碼，重新整理就會恢復設定） ----
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const v = { file: URL.createObjectURL(f), title: f.name.replace(/\.[^.]+$/, "") };
+  await probe(v);
+  CHANNELS[cur].videos = [v]; vid.dataset.file = "";
+  if (on) tune(); else { renderNow(); renderList(); }
+};
+
+// ---- 操作 ----
+$("chUp").onclick = () => step(1);
+$("chDown").onclick = () => step(-1);
+$("volUp").onclick = () => vol(10);
+$("volDown").onclick = () => vol(-10);
+$("power").onclick = power;
+$("sound").onclick = unmute;
+addEventListener("keydown", e => {
+  if (e.key === "ArrowUp") { e.preventDefault(); step(1); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); step(-1); }
+  else if (e.key === "ArrowRight") vol(10);
+  else if (e.key === "ArrowLeft") vol(-10);
+  else if (e.key === "p" || e.key === "P") power();
+});
+setInterval(() => { renderNow(); renderList(); }, 1000);
+
+// 一開始是關機狀態，先讀出影片長度，等使用者按 POWER
+probeAll().then(() => { renderNow(); renderList(); });
+}
+</script>
+</body>
+</html>

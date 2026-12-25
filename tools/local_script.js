@@ -1,0 +1,348 @@
+{
+// =====================================================================
+//  頻道設定：影片檔放在這個網頁旁邊的 videos 資料夾裡
+//  file  = 影片檔的路徑，例如 "videos/feilong-01.mp4"（建議 mp4）
+//  title = 節目名稱
+//  start / end（可省略）= 只播這一段，單位秒；沒填 end 就播到影片結尾，長度會自動讀取
+//  ads（可省略）= 這一台節目前先播的廣告，照順序播完才進節目；找不到檔案會自動跳過
+// =====================================================================
+const CHANNELS = [
+  { no: 2, name: "（空頻道：放你的卡通）", videos: [
+      // { file: "videos/cartoon.mp4", title: "節目名稱" },
+  ]},
+  { no: 3, name: "（空頻道：放廣告或 MV）", videos: [
+      // { file: "videos/ad.mp4", title: "節目名稱" },
+  ]},
+  { no: 6, name: "民視戲劇台",
+    ads: [
+      { file: "videos/ad-06.mp4", title: "廣告" },
+    ],
+    videos: [
+      { file: "videos/feilong-01.mp4", title: "飛龍在天 第 1 集（前 10 秒）", start: 0, end: 10 },
+      // { file: "videos/feilong-02.mp4", title: "飛龍在天 第 2 集" },
+  ]},
+];
+// 開機時先轉到哪一台
+const START_CH = 6;
+// false：切到這一台才從第一支影片的開頭播，全部播完停在彩條，不會循環
+// true ：照開播時間 24 小時輪播，誰打開都看到同一個畫面
+const LIVE_SCHEDULE = false;
+// 開播時間：所有頻道從這一刻開始算起（2027/1/1 00:00 台北時間）
+const EPOCH = Date.UTC(2026, 11, 31, 16, 0, 0);
+const SNOW_MS = 750;         // 轉台時雪花多久（毫秒）
+const POWER_SNOW_MS = 1200;  // 開機時雪花多久（毫秒）
+// =====================================================================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const clock = s => { s = Math.floor(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60); return (h ? h + ":" + pad(m) : m) + ":" + pad(s%60); };
+const len = v => v.end != null ? v.end - (v.start || 0) : (v.dur || 0);
+const vid = $("vid");
+let cur = Math.max(0, CHANNELS.findIndex(c => c.no === START_CH)), on = false, volume = 70, muted = false, tuneId = 0, snowTimer = 0;
+
+// ---- 先讀出每支影片的長度 ----
+function probe(v) {
+  return new Promise(res => {
+    if (v.end != null && v.checked) return res();
+    const t = document.createElement("video");
+    t.preload = "metadata"; t.muted = true;
+    t.onloadedmetadata = () => { v.checked = true; v.missing = false; if (v.end == null) v.dur = Math.max(0, t.duration - (v.start || 0)); t.removeAttribute("src"); res(); };
+    t.onerror = () => { v.checked = true; v.missing = true; res(); };
+    t.src = v.file;
+  });
+}
+function probeAll() { return Promise.all(CHANNELS.flatMap(ch => [...(ch.ads || []), ...ch.videos].map(probe))); }
+
+// ---- 24 小時排程：(現在 - 開播時間) 對總長取餘數，找出此刻播哪一部、從第幾秒 ----
+// 這一台要播的順序：先廣告，再節目
+function playable(ch) {
+  (ch.ads || []).forEach(v => { v.isAd = true; });
+  return [...(ch.ads || []), ...ch.videos].filter(v => !v.missing && len(v) > 0);
+}
+function nowPlaying(ch) {
+  const list = playable(ch);
+  if (!list.length) return null;
+  const total = list.reduce((a, v) => a + len(v), 0);
+  let t = ((Date.now() - EPOCH) / 1000) % total;
+  if (t < 0) t += total;
+  for (const v of list) {
+    if (t < len(v)) return { video: v, offset: t, left: len(v) - t, count: list.length };
+    t -= len(v);
+  }
+  return { video: list[0], offset: 0, left: len(list[0]), count: list.length };
+}
+
+// 這一台現在要播哪一支、從第幾秒
+function current(ch) {
+  if (LIVE_SCHEDULE) return nowPlaying(ch);
+  const list = playable(ch);
+  if (!list.length || ch.done) return null;
+  const i = Math.min(ch.idx || 0, list.length - 1);
+  return { video: list[i], offset: 0, left: len(list[i]), count: list.length, index: i };
+}
+
+// ---- 雪花雜訊 + 沙沙聲 ----
+const cv = $("snow"), cx = cv.getContext("2d");
+cv.width = 320; cv.height = 240;
+let snowRun = false, audio = null;
+function drawSnow() {
+  if (!snowRun) return;
+  const img = cx.createImageData(cv.width, cv.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const x = Math.random() * 255 | 0; d[i] = d[i+1] = d[i+2] = x; d[i+3] = 255; }
+  cx.putImageData(img, 0, 0);
+  requestAnimationFrame(drawSnow);
+}
+function hiss(ms) {
+  if (muted || !on) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const n = audio.sampleRate * ms / 1000, buf = audio.createBuffer(1, n, audio.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+    const src = audio.createBufferSource(), g = audio.createGain();
+    g.gain.value = 0.08 * volume / 100;
+    src.buffer = buf; src.connect(g).connect(audio.destination); src.start();
+  } catch (e) {}
+}
+function snow(onOff, ms) {
+  clearTimeout(snowTimer);
+  const was = snowRun;
+  snowRun = onOff; cv.classList.toggle("on", onOff);
+  if (onOff) { if (!was) drawSnow(); if (ms) hiss(ms); }
+}
+
+// ---- 開關機音效（用程式即時合成，不用另外放音效檔）----
+// 想換成自己的音效檔：把路徑填進來，例如 { on: "sounds/power-on.mp3", off: "sounds/power-off.mp3" }；留空就用合成音效
+const SFX_FILES = { on: "", off: "" };
+function ctx() {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === "suspended") audio.resume();
+  return audio;
+}
+function noiseBuf(a, sec) {
+  const b = a.createBuffer(1, Math.ceil(a.sampleRate * sec), a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function sfx(kind) {
+  const v = volume / 100;
+  if (!v) return;
+  if (SFX_FILES[kind]) {
+    const el = new Audio(SFX_FILES[kind]); el.volume = v;
+    el.play().catch(() => synth(kind, v));
+    return;
+  }
+  synth(kind, v);
+}
+function synth(kind, v) {
+  try {
+    const a = ctx(), t = a.currentTime + .01, out = a.createGain();
+    out.gain.value = v; out.connect(a.destination);
+    // 按下開關的「喀」
+    const ck = a.createBufferSource(), ckf = a.createBiquadFilter(), ckg = a.createGain();
+    ck.buffer = noiseBuf(a, .04); ckf.type = "highpass"; ckf.frequency.value = 1800;
+    ckg.gain.setValueAtTime(.5, t); ckg.gain.exponentialRampToValueAtTime(.001, t + .035);
+    ck.connect(ckf).connect(ckg).connect(out); ck.start(t);
+    if (kind === "on") {
+      // 消磁線圈的「嗡——」
+      [55, 110, 165].forEach((f, i) => {
+        const o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
+        o.type = "sawtooth"; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 500;
+        g.gain.setValueAtTime(0, t + .04); g.gain.linearRampToValueAtTime(.2 / (i + 1), t + .09);
+        g.gain.exponentialRampToValueAtTime(.001, t + 1.3);
+        o.connect(lp).connect(g).connect(out); o.start(t + .04); o.stop(t + 1.4);
+      });
+      // 高壓啟動時細小的「劈啪」
+      const cr = a.createBufferSource(), crf = a.createBiquadFilter(), crg = a.createGain();
+      cr.buffer = noiseBuf(a, .6); crf.type = "bandpass"; crf.frequency.value = 3000; crf.Q.value = .7;
+      crg.gain.setValueAtTime(.0001, t + .1); crg.gain.exponentialRampToValueAtTime(.12, t + .15);
+      crg.gain.exponentialRampToValueAtTime(.001, t + .6);
+      cr.connect(crf).connect(crg).connect(out); cr.start(t + .1);
+      // 映像管特有的高頻「吱——」（15.7 kHz，年紀越大越聽不到）
+      const wh = a.createOscillator(), whg = a.createGain(); wh.frequency.value = 15734;
+      whg.gain.setValueAtTime(0, t + .2); whg.gain.linearRampToValueAtTime(.015, t + .5);
+      whg.gain.linearRampToValueAtTime(0, t + 2);
+      wh.connect(whg).connect(out); wh.start(t + .2); wh.stop(t + 2.1);
+    } else {
+      // 關機時畫面縮成一個亮點的「咻」
+      const o = a.createOscillator(), g = a.createGain(); o.type = "sine";
+      o.frequency.setValueAtTime(900, t + .02); o.frequency.exponentialRampToValueAtTime(60, t + .35);
+      g.gain.setValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .4);
+      o.connect(g).connect(out); o.start(t + .02); o.stop(t + .45);
+      const n = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain();
+      n.buffer = noiseBuf(a, .45); nf.type = "lowpass";
+      nf.frequency.setValueAtTime(4000, t); nf.frequency.exponentialRampToValueAtTime(200, t + .35);
+      ng.gain.setValueAtTime(.15, t); ng.gain.exponentialRampToValueAtTime(.001, t + .38);
+      n.connect(nf).connect(ng).connect(out); n.start(t);
+    }
+  } catch (e) {}
+}
+
+// ---- 螢幕訊息 ----
+function showMsg(html, bars) {
+  $("msg").innerHTML = html; $("msg").hidden = !html;
+  $("bars").hidden = !bars;
+  $("msg").style.background = bars ? "transparent" : "";
+}
+function osd() {
+  const o = $("osd"); o.textContent = "CH " + pad(CHANNELS[cur].no); o.classList.add("on");
+  clearTimeout(osd.t); osd.t = setTimeout(() => o.classList.remove("on"), 2500);
+}
+function volOsd() {
+  const v = $("vol"); v.textContent = "音量 " + "█".repeat(Math.round(volume / 10)) + "░".repeat(10 - Math.round(volume / 10));
+  v.classList.add("on"); clearTimeout(volOsd.t); volOsd.t = setTimeout(() => v.classList.remove("on"), 1800);
+}
+
+// ---- 轉台 ----
+// 雪花先跑完，影片才從節目表此刻該播的那一秒開始播
+function tune(withSnow = true) {
+  if (!on) return;
+  const ch = CHANNELS[cur];
+  if (!LIVE_SCHEDULE && !tune.next) { ch.idx = 0; ch.done = false; }   // 切到這一台：從頭開始
+  const isNext = tune.next;   // 同一台接下一支（例如廣告接節目）：直接切過去，不跑雪花
+  tune.next = false;
+  const id = ++tuneId, np0 = current(ch);
+  if (!isNext) osd();
+  renderNow(); renderList();
+  const snowMs = withSnow && !isNext ? (tune.power ? POWER_SNOW_MS : SNOW_MS) : 0;
+  tune.power = false;
+  if (!isNext) snow(true, snowMs);
+  vid.pause();
+  if (!np0) {
+    const miss = ch.videos.filter(v => v.missing).map(v => esc(v.file));
+    showMsg(miss.length ? '<div class="card">找不到影片檔<small>' + miss.join("<br>") + '<br>請確認檔案放在 videos 資料夾、檔名和設定一致</small></div>' : "", !!miss.length);
+    if (miss.length) snow(false);
+    return;
+  }
+  showMsg("", false);
+  // 雪花期間先把影片檔載入，但不播
+  if (vid.dataset.file !== np0.video.file) { vid.dataset.file = np0.video.file; vid.src = np0.video.file; }
+  // 在按鈕的這一下先取得播放權限，馬上暫停，等雪花結束才真的播
+  let started = false;
+  applyVolume();
+  const unlock = vid.play();
+  if (unlock) unlock.then(() => { if (!started) vid.pause(); }).catch(() => {});
+  vid.pause();
+  setTimeout(() => {
+    if (id !== tuneId || !on) return;
+    const np = current(ch);
+    if (!np) return;
+    const go = () => {
+      if (id !== tuneId || !on) return;
+      started = true;
+      try { vid.currentTime = (np.video.start || 0) + np.offset; } catch (e) {}
+      applyVolume();
+      const done = () => { if (id === tuneId && on) snow(false); };
+      vid.play().then(done).catch(() => {
+        muted = true; applyVolume(); $("sound").hidden = false;
+        vid.play().then(done).catch(() => {});
+      });
+    };
+    if (vid.dataset.file !== np.video.file) { vid.dataset.file = np.video.file; vid.src = np.video.file; }
+    if (vid.readyState >= 1) go(); else vid.addEventListener("loadedmetadata", go, { once: true });
+  }, snowMs);
+}
+function step(d) { if (!on) return; cur = (cur + d + CHANNELS.length) % CHANNELS.length; tune(); }
+
+// 播到片段的 end 或影片結尾
+function finishVideo() {
+  const ch = CHANNELS[cur], np = current(ch);
+  if (!np) return;
+  if (LIVE_SCHEDULE) {
+    if (np.count === 1) { vid.currentTime = np.video.start || 0; vid.play().catch(() => {}); } else tune(true);
+    return;
+  }
+  if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(false); return; }
+  // 全部播完：停下來，顯示彩條（收播畫面），轉台再回來會從頭播
+  tuneId++; vid.pause(); ch.done = true; snow(false);
+  showMsg("", true); renderNow(); renderList();
+}
+vid.ontimeupdate = () => {
+  if (!on) return;
+  const np = current(CHANNELS[cur]);
+  if (!np || vid.dataset.file !== np.video.file || vid.paused) return;
+  if (np.video.end != null && vid.currentTime >= np.video.end - 0.05) finishVideo();
+};
+vid.onended = () => { if (on) finishVideo(); };
+vid.onerror = () => {
+  const np = current(CHANNELS[cur]);
+  if (np) np.video.missing = true;
+  tune(false);
+};
+
+// ---- 音量 / 電源 ----
+function applyVolume() { vid.volume = volume / 100; vid.muted = muted; }
+function vol(d) { if (!on) return; volume = Math.max(0, Math.min(100, volume + d)); if (d > 0 && muted) unmute(); applyVolume(); volOsd(); }
+function unmute() { muted = false; $("sound").hidden = true; applyVolume(); try { audio && audio.resume(); } catch (e) {} }
+function power() {
+  on = !on; $("led").classList.toggle("on", on); $("powerHint").hidden = on;
+  const off = $("off");
+  if (on) {
+    muted = false; $("sound").hidden = true;
+    sfx("on");
+    off.classList.add("blip", "hide"); setTimeout(() => off.classList.remove("blip"), 250);
+    tune.power = true; tune(true);
+  } else {
+    sfx("off");
+    tuneId++; snow(false); vid.pause(); $("sound").hidden = true;
+    off.classList.remove("hide"); off.classList.add("blip"); setTimeout(() => off.classList.remove("blip"), 300);
+  }
+}
+
+// ---- 畫面文字 ----
+function renderNow() {
+  const ch = CHANNELS[cur];
+  $("nowCh").textContent = pad(ch.no);
+  const list = playable(ch);
+  if (!list.length) { $("nowTitle").textContent = ch.name; $("nowInfo").textContent = "這一台還沒有節目，在 CHANNELS 加影片檔就會開播。"; return; }
+  if (LIVE_SCHEDULE) {
+    const np = nowPlaying(ch);
+    $("nowTitle").textContent = np.video.title;
+    $("nowInfo").textContent = ch.name + "・播到 " + clock(np.offset) + "，還剩 " + clock(np.left);
+    return;
+  }
+  if (ch.done) { $("nowTitle").textContent = list[list.length - 1].title; $("nowInfo").textContent = ch.name + "・播映完畢，轉台再回來會從頭播"; return; }
+  const np = current(ch), v = np.video;
+  const t = on && vid.dataset.file === v.file ? Math.max(0, vid.currentTime - (v.start || 0)) : 0;
+  $("nowTitle").textContent = v.isAd ? (v.title && v.title !== "廣告" ? "廣告時間・" + v.title : "廣告時間") : v.title;
+  $("nowInfo").textContent = ch.name + (on ? "・播到 " + clock(t) + "，還剩 " + clock(Math.max(0, len(v) - t)) : "・轉到這一台就會從頭播");
+}
+function renderList() {
+  $("list").innerHTML = CHANNELS.map((ch, i) => {
+    const all = playable(ch), shows = all.filter(v => !v.isAd);
+    const np = LIVE_SCHEDULE ? nowPlaying(ch) : (all.length ? { video: shows[0] || all[0], offset: 0, count: shows.length || all.length } : null);
+    return '<div class="row' + (i === cur ? ' cur' : '') + '" data-i="' + i + '"><div class="n">' + pad(ch.no) + '</div><div><div class="t">' +
+      esc(np ? np.video.title : "無訊號") + '</div><div class="s">' + esc(ch.name) + '</div></div><div class="tag">' +
+      (np ? np.count + " 部" + (LIVE_SCHEDULE ? "・播到 " + clock(np.offset) : "") : "待加入") + '</div></div>';
+  }).join("");
+}
+$("list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) { cur = +r.dataset.i; if (on) tune(); else { renderNow(); renderList(); } } });
+
+// ---- 臨時換一支影片檔到現在這一台（不用改程式碼，重新整理就會恢復設定） ----
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const v = { file: URL.createObjectURL(f), title: f.name.replace(/\.[^.]+$/, "") };
+  await probe(v);
+  CHANNELS[cur].videos = [v]; vid.dataset.file = "";
+  if (on) tune(); else { renderNow(); renderList(); }
+};
+
+// ---- 操作 ----
+$("chUp").onclick = () => step(1);
+$("chDown").onclick = () => step(-1);
+$("volUp").onclick = () => vol(10);
+$("volDown").onclick = () => vol(-10);
+$("power").onclick = power;
+$("sound").onclick = unmute;
+addEventListener("keydown", e => {
+  if (e.key === "ArrowUp") { e.preventDefault(); step(1); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); step(-1); }
+  else if (e.key === "ArrowRight") vol(10);
+  else if (e.key === "ArrowLeft") vol(-10);
+  else if (e.key === "p" || e.key === "P") power();
+});
+setInterval(() => { renderNow(); renderList(); }, 1000);
+
+// 一開始是關機狀態，先讀出影片長度，等使用者按 POWER
+probeAll().then(() => { renderNow(); renderList(); });
+}

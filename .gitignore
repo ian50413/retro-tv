@@ -1,0 +1,7 @@
+local/videos/*
+!local/videos/PUT-VIDEOS-HERE.txt
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.m4v
