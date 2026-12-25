@@ -19,7 +19,7 @@
 
 ```js
 { no: 6, name: "民視戲劇台",
-  ads: [ { id: "YouTube 影片 ID", title: "廣告", start: 4, dur: 10 } ],
+  ads: [ { id: "YouTube 影片 ID", title: "廣告", dur: 10 } ],
   videos: [ ... ] },
 ```
 
