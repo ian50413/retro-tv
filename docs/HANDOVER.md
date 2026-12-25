@@ -22,7 +22,7 @@
   - 公開版影片：`{ id: "YouTube ID", title, dur }`，或用 `start` / `end`（秒）只播一段。
   - 私人版影片：`{ file: "videos/xxx.mp4", title }`，長度自動讀取，也可加 `start` / `end`。
   - 私人版另有 `ads: [ { file, title } ]`：節目前先播的廣告，照順序播完直接切進節目（中間不跑雪花），找不到檔案自動跳過。節目和節目之間會跑一段雪花（`SNOW_MS`），右上角同時顯示 CH 字樣。
-- 目前頻道：CH 02、CH 03 空的（顯示雪花＝無訊號），CH 06 民視戲劇台＝《飛龍在天》第 1 集前 10 秒（公開版 YouTube ID `xGk9xcaVfso`，私人版 `videos/feilong-01.mp4`，廣告 `videos/ad-06.mp4`）；私人版接著播《藍色水玲瓏》前 10 秒（`videos/shuilinglong-01.mp4`）、《民間劇場》前 10 秒（`videos/minjian-01.mp4`）、《玫瑰瞳鈴眼》前 10 秒（`videos/meigui-01.mp4`）、《意難忘》前 10 秒（`videos/yinanwang-01.mp4`），每個節目之間都有雪花。
+- 目前頻道：CH 02、CH 03 空的（顯示雪花＝無訊號），CH 06 民視戲劇台＝《飛龍在天》第 1 集前 10 秒（公開版 YouTube ID `xGk9xcaVfso`，私人版 `videos/feilong-01.mp4`，廣告 `videos/ad-06.mp4`）；私人版依首播時間播五個節目、各前 10 秒：《玫瑰瞳鈴眼》（1999，`videos/meigui-01.mp4`）、《飛龍在天》（2000）、《藍色水玲瓏》（2002，`videos/shuilinglong-01.mp4`）、《意難忘》（2004，`videos/yinanwang-01.mp4`）、《民間劇場》（2014，`videos/minjian-01.mp4`），廣告在最前面，每個節目之間都有雪花。
 - `START_CH = 6`：開機先停的台。
 - `LIVE_SCHEDULE = false`：切到哪一台才從第一支的開頭播，全部播完停在彩條（「播映完畢」），轉台回來重播。改成 `true` 就變回照 `EPOCH`（2027/1/1 00:00 台北）24 小時輪播。
 - `SNOW_MS = 750`（轉台雪花）、`POWER_SNOW_MS = 1200`（開機雪花）：雪花跑完才開始播影片。
