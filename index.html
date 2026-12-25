@@ -19,29 +19,30 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
 
 /* ---------- TV（照 2000 年前後的銀灰色映像管電視，做舊） ---------- */
 :root{
- --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .26 0 0 0 0 .22 0 0 0 0 .16 0 0 0 .42 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .2 0 0 0 0 .21 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
  --stain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .38 0 0 0 0 .3 0 0 0 0 .17 2.6 0 0 0 -1.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
- --scratch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='420'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M24 38l96-7M310 118l74 19M150 262l118-11M430 58l38 29M62 336l84 5M372 300l60-22M210 40l30 3' stroke='%23fff' stroke-opacity='.45' stroke-width='.9'/%3E%3Cpath d='M26 40l94-7M312 120l72 18M152 264l116-11M432 60l36 28M64 338l82 5' stroke='%23000' stroke-opacity='.18' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E");
+ --scratch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='420'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M24 38l96-7M310 118l74 19M150 262l118-11M430 58l38 29M62 336l84 5M372 300l60-22M210 40l30 3' stroke='%23fff' stroke-opacity='.22' stroke-width='.8'/%3E%3Cpath d='M26 40l94-7M312 120l72 18M152 264l116-11M432 60l36 28M64 338l82 5' stroke='%23000' stroke-opacity='.1' stroke-width='.6'/%3E%3C/g%3E%3C/svg%3E");
 }
-.tv{position:relative;margin:18px auto 0;max-width:820px;padding:clamp(16px,3.4vw,32px) clamp(16px,3.4vw,32px) 0;border-radius:22px 22px 14px 14px;
- background:var(--scratch),var(--stain),var(--noise),
-  linear-gradient(90deg,#0000 82%,#00000026),
-  radial-gradient(ellipse at 6% 96%,#5a462a66,#0000 38%),
-  radial-gradient(ellipse at 97% 4%,#5a462a4d,#0000 30%),
-  radial-gradient(ellipse at 50% 100%,#3f33224d,#0000 22%),
-  linear-gradient(180deg,#e9dcb81a,#c9b98a26),
-  linear-gradient(180deg,#c3bdae 0%,#aea898 42%,#918b7d 100%);
- box-shadow:0 34px 60px #000a,8px 0 0 -2px #0003,inset 0 3px 0 #e2ddd0,inset 0 -4px 0 #6c675d,inset 4px 0 0 #c9c3b5,inset -4px 0 0 #77736a}
-/* 機身右側的厚度 */
-.side{position:absolute;top:1.5%;bottom:2.5%;left:calc(100% - 2px);width:clamp(12px,3.6vw,36px);border-radius:0 10px 10px 0;
- background:var(--noise),linear-gradient(90deg,#8c8679 0%,#716c62 55%,#55514a 100%);
- clip-path:polygon(0 0,100% 7%,100% 93%,0 100%);box-shadow:inset 2px 0 0 #a9a497}
+.tv{position:relative;margin:18px auto 0;max-width:820px;padding:clamp(16px,3.4vw,32px) clamp(16px,3.4vw,32px) 0;border-radius:26px 26px 16px 16px;
+ /* 左右兩側往後彎：中間亮、靠邊變暗，邊緣再一道反光 */
+ background:var(--scratch),var(--noise),
+  linear-gradient(90deg,#00000059 0%,#0000 5%,#0000 94%,#00000073 100%),
+  linear-gradient(180deg,#ffffff1f 0%,#fff0 18%,#fff0 80%,#0000002e 100%),
+  linear-gradient(90deg,#77797b 0%,#8f9193 10%,#96989a 50%,#8a8c8e 88%,#6c6e70 100%);
+ box-shadow:0 34px 60px #000a,inset 0 3px 0 #b9bbbd,inset 0 -4px 0 #4f5153,inset 3px 0 0 #9fa1a3,inset -3px 0 0 #55575a}
+/* 機身後半段：從正面後面露出右側和上緣，帶圓弧，像往後收的厚機殼 */
+.side{position:absolute;z-index:-1;top:-1.2%;bottom:3%;left:18%;right:calc(-1 * clamp(14px,3.8vw,38px));
+ border-radius:30px 50% 50% 22px / 30px 46% 46% 22px;
+ background:var(--noise),
+  linear-gradient(90deg,#0000 70%,#ffffff14 84%,#0000 90%),
+  linear-gradient(90deg,#6b6d70 0%,#5c5e61 72%,#45474a 92%,#343638 100%);
+ box-shadow:inset -3px 0 6px #0006,inset 0 2px 0 #8a8c8f,10px 26px 40px #0008}
 /* 螢幕外圈：往內凹一階的框 */
 .bezel{position:relative;padding:clamp(16px,3.6vw,32px);border-radius:30px;
- background:var(--noise),linear-gradient(160deg,#a8a294,#938d80 55%,#837e72);
- box-shadow:inset 0 4px 4px #ccc6b8,inset 0 -5px 8px #5a564e,0 1px 0 #d4cfc2,0 -2px 0 #7f7a6f}
+ background:var(--noise),linear-gradient(160deg,#8d8f91,#7b7d80 55%,#6d6f72);
+ box-shadow:inset 0 4px 4px #a9abad,inset 0 -5px 8px #45474a,0 1px 0 #a7a9ab,0 -2px 0 #66686b}
 .bezel::before{content:"";position:absolute;inset:clamp(9px,2vw,18px);border-radius:24px;
- background:linear-gradient(180deg,#151615,#2b2c2a 60%,#3a3a37);box-shadow:inset 0 8px 14px #000e,inset 0 -2px 3px #ffffff1c}
+ background:linear-gradient(180deg,#121314,#26282a 60%,#35373a);box-shadow:inset 0 8px 14px #000e,inset 0 -2px 3px #ffffff1c}
 /* 映像管：四角大圓弧，往前凸 */
 .screen{position:relative;aspect-ratio:4/3;border-radius:10%/13%;overflow:hidden;background:#000;isolation:isolate;
  box-shadow:0 0 0 2px #101110,0 6px 14px #000a}
@@ -83,15 +84,15 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
 
 /* 下方面板：左喇叭、中間品牌、右邊一排小按鈕 */
 .base{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:10px 4px 14px}
-.grille{height:30px;max-width:150px;background:repeating-linear-gradient(90deg,#4e4d4a 0 3px,#0000 3px 7px);border-radius:3px;opacity:.75;
+.grille{height:30px;max-width:150px;background:repeating-linear-gradient(90deg,#3c3e40 0 3px,#0000 3px 7px);border-radius:3px;opacity:.75;
  box-shadow:inset 0 1px 0 #0003}
-.brand{font:900 clamp(11px,1.8vw,14px)/1 "Noto Sans TC",sans-serif;letter-spacing:.22em;color:#46423b;opacity:.85;text-shadow:0 1px 0 #d8d2c4;text-align:center}
+.brand{font:900 clamp(11px,1.8vw,14px)/1 "Noto Sans TC",sans-serif;letter-spacing:.22em;color:#2c2e30;text-shadow:0 1px 0 #a9abad;text-align:center}
 .keys{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px}
 .key{width:40px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
- font:700 9px/1 "Noto Sans TC",sans-serif;color:#3a3936}
-.key::before{content:"";display:block;width:24px;height:11px;border-radius:3px;background:var(--noise),linear-gradient(180deg,#cfc9bb,#9b9589);box-shadow:0 2px 0 #5f5e5a,0 3px 3px #0005}
+ font:700 9px/1 "Noto Sans TC",sans-serif;color:#26282a}
+.key::before{content:"";display:block;width:24px;height:11px;border-radius:3px;background:linear-gradient(180deg,#b4b6b8,#87898c);box-shadow:0 2px 0 #4a4c4e,0 3px 3px #0005}
 .key:active::before{transform:translateY(2px);box-shadow:0 0 0 #5f5e5a}
-.key.pw::before{width:28px;background:linear-gradient(180deg,#c9c8c4,#8f8e8a)}
+.key.pw::before{width:28px;background:linear-gradient(180deg,#a9abae,#7b7d80)}
 .key.menu::before{width:14px;height:8px;border-radius:2px}
 .screen.touch #yt{pointer-events:auto}
 .screen.touch{box-shadow:0 0 0 3px var(--accent)}
