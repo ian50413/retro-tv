@@ -122,7 +122,7 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 <body>
 <header>
  <h1>懷舊電視台</h1>
- <p>按頻道鈕轉台，節目照表 24 小時播出。</p>
+ <p>按頻道鈕轉台，切到哪一台就從頭播。</p>
 </header>
 <main>
  <div class="tv">
@@ -191,6 +191,9 @@ const CHANNELS = [
 ];
 // 打開網頁時先轉到哪一台
 const START_CH = 6;
+// false：切到這一台才從第一支影片的開頭播，全部播完停在彩條，不會循環
+// true ：照開播時間 24 小時輪播，誰打開都看到同一個畫面
+const LIVE_SCHEDULE = false;
 // 開播時間：所有頻道從這一刻開始算起（2027/1/1 00:00 台北時間）
 const EPOCH = Date.UTC(2026, 11, 31, 16, 0, 0);
 const SNOW_MS = 750;         // 轉台時雪花多久（毫秒）
@@ -218,6 +221,26 @@ function nowPlaying(ch) {
     t -= len(list[i]);
   }
   return { video: list[0], index: 0, offset: 0, left: len(list[0]) };
+}
+// 這一台現在要播哪一支、從第幾秒
+function current(ch) {
+  if (LIVE_SCHEDULE) return nowPlaying(ch);
+  const list = ch.videos;
+  if (!list.length || ch.done) return null;
+  const i = Math.min(ch.idx || 0, list.length - 1);
+  return { video: list[i], index: i, offset: 0, left: len(list[i]), count: list.length };
+}
+// 播到片段的 end 或影片結尾
+function finishVideo() {
+  const ch = CHANNELS[cur];
+  if (LIVE_SCHEDULE) { tune(ch.videos.length > 1); return; }
+  const np = current(ch);
+  if (!np) return;
+  if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(true); return; }
+  // 全部播完：停下來，顯示彩條（收播畫面），轉台再回來會從頭播
+  tuneId++; waitPlay = 0; ch.done = true; snow(false);
+  try { player.stopVideo(); } catch (e) {}
+  showMsg("", true); renderNow(); renderList();
 }
 
 // ---- 雪花雜訊 + 沙沙聲 ----
@@ -267,8 +290,11 @@ function volOsd() {
 // ---- 轉台 ----
 function tune(withSnow = true) {
   if (!on) return;
-  const id = ++tuneId, ch = CHANNELS[cur], np = nowPlaying(ch);
-  osd(); renderNow(np); renderList();
+  const ch = CHANNELS[cur];
+  if (!LIVE_SCHEDULE && !tune.next) { ch.idx = 0; ch.done = false; }   // 切到這一台：從頭開始
+  tune.next = false;
+  const id = ++tuneId, np = current(ch);
+  osd(); renderNow(); renderList();
   const snowMs = withSnow ? (tune.power ? POWER_SNOW_MS : SNOW_MS) : 0;
   tune.power = false;
   if (withSnow) snow(true, snowMs);
@@ -279,7 +305,7 @@ function tune(withSnow = true) {
     if (ytFailed) { snow(false); $("sound").hidden = true; showMsg(blockedCard(np), true); return; }
     if (!ytReady) { snow(true); return; }
     showMsg("", false);
-    const np2 = nowPlaying(ch) || np;   // 雪花跑完的這一刻重新對時間
+    const np2 = current(ch) || np;   // 雪花跑完的這一刻重新對時間
     const v = np2.video, from = (v.start || 0) + Math.floor(np2.offset);
     player.loadVideoById(v.end != null ? { videoId: v.id, startSeconds: from, endSeconds: v.end } : { videoId: v.id, startSeconds: from });
     applyVolume();
@@ -310,18 +336,30 @@ function power() {
 }
 
 // ---- 畫面文字 ----
-function renderNow(np) {
+function renderNow() {
   const ch = CHANNELS[cur];
   $("nowCh").textContent = pad(ch.no);
-  $("nowTitle").textContent = np ? np.video.title : ch.name;
-  $("nowInfo").textContent = np ? ch.name + "・播到 " + clock(np.offset) + "，還剩 " + clock(np.left) : "";
+  if (!ch.videos.length) { $("nowTitle").textContent = ch.name; $("nowInfo").textContent = ""; return; }
+  if (LIVE_SCHEDULE) {
+    const np = nowPlaying(ch);
+    $("nowTitle").textContent = np.video.title;
+    $("nowInfo").textContent = ch.name + "・播到 " + clock(np.offset) + "，還剩 " + clock(np.left);
+    return;
+  }
+  if (ch.done) { $("nowTitle").textContent = ch.videos[ch.videos.length - 1].title; $("nowInfo").textContent = ch.name + "・播映完畢，轉台再回來會從頭播"; return; }
+  const np = current(ch), v = np.video;
+  let t = 0;
+  try { if (player && ytReady && !waitPlay && player.getVideoData().video_id === v.id) t = Math.max(0, player.getCurrentTime() - (v.start || 0)); } catch (e) {}
+  t = Math.min(t, len(v) || t);
+  $("nowTitle").textContent = v.title;
+  $("nowInfo").textContent = ch.name + "・播到 " + clock(t) + (len(v) ? "，還剩 " + clock(Math.max(0, len(v) - t)) : "");
 }
 function renderList() {
   $("list").innerHTML = CHANNELS.map((ch, i) => {
-    const np = nowPlaying(ch);
+    const np = LIVE_SCHEDULE ? nowPlaying(ch) : (ch.videos.length ? { video: ch.videos[0], offset: 0 } : null);
     return '<div class="row' + (i === cur ? ' cur' : '') + '" data-i="' + i + '"><div class="n">' + pad(ch.no) + '</div><div><div class="t">' +
       esc(np ? np.video.title : "無訊號") + '</div><div class="s">' + esc(ch.name) + '</div></div><div class="tag">' +
-      (np ? ch.videos.length + " 部・播到 " + clock(np.offset) : "待加入") + '</div></div>';
+      (np ? ch.videos.length + " 部" + (LIVE_SCHEDULE ? "・播到 " + clock(np.offset) : "") : "待加入") + '</div></div>';
   }).join("");
 }
 $("list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) { cur = +r.dataset.i; tune(); } });
@@ -336,13 +374,13 @@ window.onYouTubeIframeAPIReady = () => {
         if (e.data === YT.PlayerState.PLAYING) {
           if (waitPlay && waitPlay === tuneId) { waitPlay = 0; snow(false); }
           // 用播放器回報的實際長度校正節目表
-          const np = nowPlaying(CHANNELS[cur]), real = player.getDuration();
+          const np = current(CHANNELS[cur]), real = player.getDuration();
           if (np && np.video.end == null && real > 0 && Math.abs(real - np.video.dur) > 3) { np.video.dur = Math.round(real); renderList(); }
         }
-        if (e.data === YT.PlayerState.ENDED) tune(CHANNELS[cur].videos.length > 1);
+        if (e.data === YT.PlayerState.ENDED) finishVideo();
       },
       onError: e => {
-        const np = nowPlaying(CHANNELS[cur]);
+        const np = current(CHANNELS[cur]);
         const why = (e.data === 101 || e.data === 150) ? "這部影片的上傳者不允許嵌入播放，請換一部" : "這部影片目前無法播放（錯誤 " + e.data + "）";
         $("sound").hidden = true; snow(false);
         const link = np ? '<br><a href="https://www.youtube.com/watch?v=' + encodeURIComponent(np.video.id) + '&t=' + ((np.video.start || 0) + Math.floor(np.offset)) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a>' : "";
@@ -379,13 +417,13 @@ addEventListener("keydown", e => {
   else if (e.key === "ArrowLeft") vol(-10);
   else if (e.key === "p" || e.key === "P") power();
 });
-setInterval(() => { if (on) { renderNow(nowPlaying(CHANNELS[cur])); renderList(); } }, 1000);
+setInterval(() => { if (on) { renderNow(); renderList(); } }, 1000);
 
 // 開機
 $("sound").hidden = false;
 $("led").classList.add("on");
 snow(true);
-renderNow(nowPlaying(CHANNELS[cur])); renderList();
+renderNow(); renderList();
 setTimeout(() => $("off").classList.add("hide"), 200);
 }
 </script>
