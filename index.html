@@ -176,6 +176,7 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 //  id    = YouTube 網址 watch?v= 後面那串
 //  dur   = 影片長度（秒）。不確定就先填估計值，播放時會自動用實際長度校正
 //  start / end（可省略）= 只播這一段，單位秒。有填 end 就不用填 dur
+//  ads（可省略）= 這一台節目前先播的廣告，格式和 videos 一樣，照順序播完直接切進節目；無法播放的廣告會自動跳過
 // =====================================================================
 const CHANNELS = [
   { no: 2, name: "（空頻道：放你的卡通）", videos: [
@@ -184,7 +185,11 @@ const CHANNELS = [
   { no: 3, name: "（空頻道：放廣告或 MV）", videos: [
       // { id: "影片ID", title: "節目名稱", dur: 240 },
   ]},
-  { no: 6, name: "民視戲劇台", videos: [
+  { no: 6, name: "民視戲劇台",
+    ads: [
+      { id: "YqdPiHw-48o", title: "廣告", dur: 10 },
+    ],
+    videos: [
       { id: "xGk9xcaVfso", title: "飛龍在天 第 1 集（前 10 秒）", start: 0, end: 10 },
       // { id: "影片ID", title: "飛龍在天 第 2 集", dur: 2585 },
   ]},
@@ -205,13 +210,18 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const pad = n => String(n).padStart(2, "0");
 const clock = s => { s = Math.floor(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60); return (h ? h + ":" + pad(m) : m) + ":" + pad(s%60); };
 
-const len = v => v.end != null ? v.end - (v.start || 0) : v.dur;
+const len = v => v.end != null ? v.end - (v.start || 0) : v.dur - (v.start || 0);
 let touchTimer = 0;
 let waitPlay = 0, cur = Math.max(0, CHANNELS.findIndex(c => c.no === START_CH)), on = true, volume = 60, muted = true, player = null, ytReady = false, ytFailed = false, snowTimer = 0, tuneId = 0;
 
 // ---- 24 小時排程：(現在 - 開播時間) 對總長取餘數，找出此刻播哪一部、從第幾秒 ----
+// 這一台要播的順序：先廣告，再節目
+function playable(ch) {
+  (ch.ads || []).forEach(v => { v.isAd = true; });
+  return [...(ch.ads || []), ...ch.videos].filter(v => !v.missing);
+}
 function nowPlaying(ch) {
-  const list = ch.videos;
+  const list = playable(ch);
   if (!list.length) return null;
   const total = list.reduce((a, v) => a + len(v), 0);
   let t = ((Date.now() - EPOCH) / 1000) % total;
@@ -225,7 +235,7 @@ function nowPlaying(ch) {
 // 這一台現在要播哪一支、從第幾秒
 function current(ch) {
   if (LIVE_SCHEDULE) return nowPlaying(ch);
-  const list = ch.videos;
+  const list = playable(ch);
   if (!list.length || ch.done) return null;
   const i = Math.min(ch.idx || 0, list.length - 1);
   return { video: list[i], index: i, offset: 0, left: len(list[i]), count: list.length };
@@ -233,10 +243,10 @@ function current(ch) {
 // 播到片段的 end 或影片結尾
 function finishVideo() {
   const ch = CHANNELS[cur];
-  if (LIVE_SCHEDULE) { tune(ch.videos.length > 1); return; }
+  if (LIVE_SCHEDULE) { tune(playable(ch).length > 1); return; }
   const np = current(ch);
   if (!np) return;
-  if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(true); return; }
+  if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(!np.video.isAd); return; }
   // 全部播完：停下來，顯示彩條（收播畫面），轉台再回來會從頭播
   tuneId++; waitPlay = 0; ch.done = true; snow(false);
   try { player.stopVideo(); } catch (e) {}
@@ -359,17 +369,19 @@ function tune(withSnow = true) {
   if (!on) return;
   const ch = CHANNELS[cur];
   if (!LIVE_SCHEDULE && !tune.next) { ch.idx = 0; ch.done = false; }   // 切到這一台：從頭開始
+  const afterAd = tune.next && !withSnow;   // 廣告接下一支：直接切過去，不跑雪花、不顯示頻道數字
   tune.next = false;
   const id = ++tuneId, np = current(ch);
-  osd(); renderNow(); renderList();
+  if (!afterAd) osd();
+  renderNow(); renderList();
   const snowMs = withSnow ? (tune.power ? POWER_SNOW_MS : SNOW_MS) : 0;
   tune.power = false;
   if (withSnow) snow(true, snowMs);
-  try { player && ytReady && player.pauseVideo(); } catch (e) {}
+  if (!afterAd) try { player && ytReady && player.pauseVideo(); } catch (e) {}
   setTimeout(() => {
     if (id !== tuneId || !on) return;
     if (!np) { showMsg("", false); snow(true); $("nowInfo").textContent = "這一台還沒有節目，在程式最上面的 CHANNELS 加影片就會開播。"; return; }
-    if (ytFailed) { snow(false); $("sound").hidden = true; showMsg(blockedCard(np), true); return; }
+    if (ytFailed) { snow(false); $("sound").hidden = true; showMsg(blockedCard(np.video.isAd && ch.videos.length ? { video: ch.videos[0], offset: 0 } : np), true); return; }
     if (!ytReady) { snow(true); return; }
     showMsg("", false);
     const np2 = current(ch) || np;   // 雪花跑完的這一刻重新對時間
@@ -404,29 +416,31 @@ function power() {
 }
 
 // ---- 畫面文字 ----
+const showTitle = v => !v.isAd ? v.title : v.title && v.title !== "廣告" ? "廣告時間・" + v.title : "廣告時間";
 function renderNow() {
   const ch = CHANNELS[cur];
   $("nowCh").textContent = pad(ch.no);
-  if (!ch.videos.length) { $("nowTitle").textContent = ch.name; $("nowInfo").textContent = ""; return; }
+  const list = playable(ch);
+  if (!list.length) { $("nowTitle").textContent = ch.name; $("nowInfo").textContent = ""; return; }
   if (LIVE_SCHEDULE) {
     const np = nowPlaying(ch);
-    $("nowTitle").textContent = np.video.title;
+    $("nowTitle").textContent = showTitle(np.video);
     $("nowInfo").textContent = ch.name + "・播到 " + clock(np.offset) + "，還剩 " + clock(np.left);
     return;
   }
-  if (ch.done) { $("nowTitle").textContent = ch.videos[ch.videos.length - 1].title; $("nowInfo").textContent = ch.name + "・播映完畢，轉台再回來會從頭播"; return; }
+  if (ch.done) { $("nowTitle").textContent = list[list.length - 1].title; $("nowInfo").textContent = ch.name + "・播映完畢，轉台再回來會從頭播"; return; }
   const np = current(ch), v = np.video;
   let t = 0;
   try { if (player && ytReady && !waitPlay && player.getVideoData().video_id === v.id) t = Math.max(0, player.getCurrentTime() - (v.start || 0)); } catch (e) {}
   t = Math.min(t, len(v) || t);
-  $("nowTitle").textContent = v.title;
+  $("nowTitle").textContent = showTitle(v);
   $("nowInfo").textContent = ch.name + "・播到 " + clock(t) + (len(v) ? "，還剩 " + clock(Math.max(0, len(v) - t)) : "");
 }
 function renderList() {
   $("list").innerHTML = CHANNELS.map((ch, i) => {
     const np = LIVE_SCHEDULE ? nowPlaying(ch) : (ch.videos.length ? { video: ch.videos[0], offset: 0 } : null);
     return '<div class="row' + (i === cur ? ' cur' : '') + '" data-i="' + i + '"><div class="n">' + pad(ch.no) + '</div><div><div class="t">' +
-      esc(np ? np.video.title : "無訊號") + '</div><div class="s">' + esc(ch.name) + '</div></div><div class="tag">' +
+      esc(np ? showTitle(np.video) : "無訊號") + '</div><div class="s">' + esc(ch.name) + '</div></div><div class="tag">' +
       (np ? ch.videos.length + " 部" + (LIVE_SCHEDULE ? "・播到 " + clock(np.offset) : "") : "待加入") + '</div></div>';
   }).join("");
 }
@@ -445,10 +459,12 @@ window.onYouTubeIframeAPIReady = () => {
           const np = current(CHANNELS[cur]), real = player.getDuration();
           if (np && np.video.end == null && real > 0 && Math.abs(real - np.video.dur) > 3) { np.video.dur = Math.round(real); renderList(); }
         }
-        if (e.data === YT.PlayerState.ENDED) finishVideo();
+        if (e.data === YT.PlayerState.ENDED && !waitPlay) finishVideo();   // 下一支還在載入時，忽略上一支重複送來的結束訊號
       },
       onError: e => {
         const np = current(CHANNELS[cur]);
+        // 廣告不能播：跳過，直接進下一支（idx 不用動，清單會少掉這一支）
+        if (np && np.video.isAd) { np.video.missing = true; tune.next = true; tune(false); return; }
         const why = (e.data === 101 || e.data === 150) ? "這部影片的上傳者不允許嵌入播放，請換一部" : "這部影片目前無法播放（錯誤 " + e.data + "）";
         $("sound").hidden = true; snow(false);
         const link = np ? '<br><a href="https://www.youtube.com/watch?v=' + encodeURIComponent(np.video.id) + '&t=' + ((np.video.start || 0) + Math.floor(np.offset)) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a>' : "";
