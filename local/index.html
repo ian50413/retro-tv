@@ -377,7 +377,7 @@ function tune(withSnow = true) {
   const isNext = tune.next, prev = isNext && np0 ? playable(ch)[np0.index - 1] : null;
   const cut = isNext && !(prev && !prev.isAd && !np0.video.isAd);
   tune.next = false; tune.playing = false;
-  if (!isNext) osd();
+  if (!cut) osd();   // 有雪花就一起顯示右上角的 CH 字樣
   renderNow(); renderList();
   const snowMs = withSnow && !cut ? (tune.power ? POWER_SNOW_MS : SNOW_MS) : 0;
   tune.power = false;
