@@ -172,7 +172,8 @@ const CHANNELS = [
 // 開播時間：所有頻道從這一刻開始算起（2027/1/1 00:00 台北時間）
 const EPOCH = Date.UTC(2026, 11, 31, 16, 0, 0);
 const SNOW_MS = 750;   // 轉台雪花至少多久（毫秒）
-const WARM_MS = 1800;  // 影片開始播後，雪花再多蓋多久，讓 YouTube 的標題列淡掉
+const WARM_MS = 3500;        // 影片開始播後，雪花再多蓋多久，讓 YouTube 的標題列淡掉
+const LOOP_COVER_MS = 3000;  // 片段循環跳回開頭時，雪花蓋多久
 // =====================================================================
 
 const $ = id => document.getElementById(id);
@@ -260,7 +261,9 @@ function tune(withSnow = true) {
   showMsg("", false);
   // 直接在按鈕的這一下開始載入，iPhone 才肯帶聲音播放
   const v = np.video;
-  player.loadVideoById({ videoId: v.id, startSeconds: (v.start || 0) + Math.floor(np.offset) });
+  // 往後多抓 WARM_MS 的秒數：雪花蓋住的這段時間影片照樣在跑，露出時剛好對上節目表
+  const ahead = (np.offset + WARM_MS / 1000) % len(v);
+  player.loadVideoById({ videoId: v.id, startSeconds: (v.start || 0) + Math.floor(ahead) });
   applyVolume();
   // 4 秒還沒播起來（例如 iPhone 省電模式擋了有聲播放），改成靜音播放並提示開聲音
   rescueTimer = setTimeout(() => {
@@ -274,13 +277,8 @@ function warmUp() {
   const id = tuneId;
   phase = "warming"; clearTimeout(warmTimer);
   const wait = Math.max(WARM_MS, SNOW_MS - (Date.now() - tune.at));
-  warmTimer = setTimeout(() => {
-    if (id !== tuneId || !on) return;
-    // 對回節目表此刻該播的那一秒，再露出畫面
-    const np = nowPlaying(CHANNELS[cur]);
-    if (np) { try { player.seekTo((np.video.start || 0) + np.offset, true); } catch (e) {} }
-    warmTimer = setTimeout(() => { if (id === tuneId && on) show(); }, 350);
-  }, wait);
+  // 露出前不再跳時間，因為跳時間會讓 YouTube 的標題列再出現一次
+  warmTimer = setTimeout(() => { if (id === tuneId && on) show(); }, wait);
 }
 function blockedCard(np) {
   return '<div class="card">這個預覽頁不允許載入 YouTube 播放器<small>現在這台應該播：' + esc(np.video.title) + '，從 ' + clock(np.offset) +
@@ -345,7 +343,7 @@ window.onYouTubeIframeAPIReady = () => {
           const np = nowPlaying(CHANNELS[cur]), real = player.getDuration();
           if (np && np.video.end == null && real > 0 && Math.abs(real - np.video.dur) > 3) { np.video.dur = Math.round(real); renderList(); }
           if (phase === "loading") warmUp();
-          else if (phase === "rebuffer" || phase === "looping") show();
+          else if (phase === "rebuffer") show();
         }
         if (e.data === S.BUFFERING && phase === "shown") { phase = "rebuffer"; snow(true); }   // 中途卡住：蓋回雪花，像訊號不良
         if (e.data === S.PAUSED && phase === "shown" && !$("screen").classList.contains("touch")) { phase = "rebuffer"; snow(true); }
@@ -375,7 +373,14 @@ setInterval(() => {
   if (!np || np.video.end == null) return;
   let t = 0; try { t = player.getCurrentTime(); } catch (e) { return; }
   if (t >= np.video.end - 0.2) {
-    if (CHANNELS[cur].videos.length === 1) { phase = "looping"; player.seekTo(np.video.start || 0, true); }
+    if (CHANNELS[cur].videos.length === 1) {
+      // 跳回開頭會讓 YouTube 介面再出現一次，所以接縫用雪花蓋住，等介面淡掉再露出
+      const id = tuneId;
+      phase = "looping"; snow(true, 600);
+      player.seekTo(np.video.start || 0, true);
+      clearTimeout(warmTimer);
+      warmTimer = setTimeout(() => { if (id === tuneId && on) show(); }, LOOP_COVER_MS);
+    }
     else tune(true);
   }
 }, 200);
