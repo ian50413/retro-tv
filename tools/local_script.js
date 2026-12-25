@@ -19,6 +19,7 @@ const CHANNELS = [
     ],
     videos: [
       { file: "videos/feilong-01.mp4", title: "飛龍在天 第 1 集（前 10 秒）", start: 0, end: 10 },
+      { file: "videos/shuilinglong-01.mp4", title: "藍色水玲瓏（前 10 秒）", start: 0, end: 10 },
       // { file: "videos/feilong-02.mp4", title: "飛龍在天 第 2 集" },
   ]},
 ];
@@ -199,14 +200,16 @@ function tune(withSnow = true) {
   if (!on) return;
   const ch = CHANNELS[cur];
   if (!LIVE_SCHEDULE && !tune.next) { ch.idx = 0; ch.done = false; }   // 切到這一台：從頭開始
-  const isNext = tune.next;   // 同一台接下一支（例如廣告接節目）：直接切過去，不跑雪花
-  tune.next = false;
   const id = ++tuneId, np0 = current(ch);
+  // 同一台接下一支：廣告接節目直接切過去；節目接節目中間跑一段雪花
+  const isNext = tune.next, prev = isNext && np0 ? playable(ch)[np0.index - 1] : null;
+  const cut = isNext && !(prev && !prev.isAd && !np0.video.isAd);
+  tune.next = false; tune.playing = false;
   if (!isNext) osd();
   renderNow(); renderList();
-  const snowMs = withSnow && !isNext ? (tune.power ? POWER_SNOW_MS : SNOW_MS) : 0;
+  const snowMs = withSnow && !cut ? (tune.power ? POWER_SNOW_MS : SNOW_MS) : 0;
   tune.power = false;
-  if (!isNext) snow(true, snowMs);
+  if (!cut) snow(true, snowMs);
   vid.pause();
   if (!np0) {
     const miss = ch.videos.filter(v => v.missing).map(v => esc(v.file));
@@ -229,7 +232,7 @@ function tune(withSnow = true) {
     if (!np) return;
     const go = () => {
       if (id !== tuneId || !on) return;
-      started = true;
+      started = true; tune.playing = true;
       try { vid.currentTime = (np.video.start || 0) + np.offset; } catch (e) {}
       applyVolume();
       const done = () => { if (id === tuneId && on) snow(false); };
@@ -246,13 +249,14 @@ function step(d) { if (!on) return; cur = (cur + d + CHANNELS.length) % CHANNELS
 
 // 播到片段的 end 或影片結尾
 function finishVideo() {
+  if (!tune.playing) return;   // 已經在換下一支了，同一支的結束事件不要再算一次
   const ch = CHANNELS[cur], np = current(ch);
   if (!np) return;
   if (LIVE_SCHEDULE) {
     if (np.count === 1) { vid.currentTime = np.video.start || 0; vid.play().catch(() => {}); } else tune(true);
     return;
   }
-  if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(false); return; }
+  if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(true); return; }
   // 全部播完：停下來，顯示彩條（收播畫面），轉台再回來會從頭播
   tuneId++; vid.pause(); ch.done = true; snow(false);
   showMsg("", true); renderNow(); renderList();
