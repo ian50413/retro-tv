@@ -301,7 +301,9 @@ window.onYouTubeIframeAPIReady = () => {
       onError: e => {
         const np = nowPlaying(CHANNELS[cur]);
         const why = (e.data === 101 || e.data === 150) ? "這部影片的上傳者不允許嵌入播放，請換一部" : "這部影片目前無法播放（錯誤 " + e.data + "）";
-        snow(false); showMsg('<div class="card">' + why + '<small>' + esc(np ? np.video.title : "") + '</small></div>', true);
+        $("sound").hidden = true; snow(false);
+        const link = np ? '<br><a href="https://www.youtube.com/watch?v=' + encodeURIComponent(np.video.id) + '&t=' + Math.floor(np.offset) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a>' : "";
+        showMsg('<div class="card">' + why + '<small>' + esc(np ? np.video.title : "") + link + '</small></div>', true);
       }
     }
   });
