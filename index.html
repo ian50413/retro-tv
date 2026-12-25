@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>懷舊電視台</title>
+<meta name="claude:search" content="一台 2000 年代初期的映像管電視網頁，螢幕裡用 YouTube 播放器輪播節目。可以按頻道鈕轉台，轉台時會出現雪花雜訊和沙沙聲，畫面有掃描線和頻道數字，外型是銀灰色機身、螢幕下方一排小按鈕。每台依照固定節目表 24 小時連續播出，誰打開都看到同一個畫面，像真的電視台。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--wall:#1f3a36;--wall2:#18302c;--ink:#f1ead8;--muted:#b9b29d;--body:#c9c7c0;--body2:#9c9a93;--edge:#6e6c66;--osd:#5dff7a;--accent:#ffb43a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;
+ background:repeating-linear-gradient(90deg,var(--wall) 0 46px,var(--wall2) 46px 92px)}
+header{max-width:1000px;margin:0 auto;padding:28px 16px 8px}
+h1{margin:0;font-weight:900;font-size:clamp(30px,5vw,46px);line-height:1.05;letter-spacing:.02em}
+header p{margin:6px 0 0;color:var(--muted)}
+main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
+
+/* ---------- TV（照 2000 年前後的銀灰色小映像管電視） ---------- */
+.tv{position:relative;margin:18px auto 0;max-width:820px;padding:clamp(14px,3vw,28px) clamp(14px,3vw,28px) 0;border-radius:18px 18px 12px 12px;
+ background:linear-gradient(180deg,#bdbcb8 0%,#a9a8a4 40%,#8f8e8a 100%);
+ box-shadow:0 30px 60px #0008,inset 0 2px 0 #e6e5e1,inset 0 -3px 0 #6f6e6a,inset 3px 0 0 #c9c8c4,inset -3px 0 0 #7c7b77}
+.bezel{position:relative;padding:clamp(14px,3.4vw,30px);border-radius:26px;
+ background:linear-gradient(160deg,#9d9c98,#8a8985 55%,#7b7a76);
+ box-shadow:inset 0 3px 3px #c4c3bf,inset 0 -4px 6px #5d5c58,0 1px 0 #d0cfcb}
+.bezel::before{content:"";position:absolute;inset:clamp(8px,1.8vw,16px);border-radius:20px;background:#2a2b2a;box-shadow:inset 0 4px 10px #000c}
+.screen{position:relative;aspect-ratio:4/3;border-radius:20px/26px;overflow:hidden;background:#000;isolation:isolate;
+ box-shadow:0 0 0 3px #1a1b1a}
+.screen>*{position:absolute;inset:0;width:100%;height:100%;border:0}
+#yt{pointer-events:none}
+#yt iframe{width:100%;height:100%;transform:scale(1.02)}
+#snow{z-index:3;opacity:0;transition:opacity .12s}
+#snow.on{opacity:1}
+.scan{z-index:4;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0006 2px 3px);mix-blend-mode:multiply}
+.glass{z-index:5;pointer-events:none;border-radius:inherit;
+ background:radial-gradient(ellipse at 50% 45%,#0000 55%,#000a 100%),linear-gradient(160deg,#ffffff22 0%,#fff0 32%);
+ box-shadow:inset 0 0 40px #000c}
+.osd{z-index:6;pointer-events:none;inset:auto;top:6%;right:7%;width:auto;height:auto;font:clamp(28px,6vw,54px)/1 VT323,monospace;color:var(--osd);text-shadow:0 0 6px #5dff7a99,2px 2px 0 #000;opacity:0;transition:opacity .3s}
+.osd.on{opacity:1}
+.vol{z-index:6;pointer-events:none;inset:auto 8% 9% 8%;width:auto;height:auto;font:clamp(18px,3.6vw,30px)/1 VT323,monospace;color:var(--osd);text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .3s}
+.vol.on{opacity:1}
+.msg{z-index:2;display:grid;place-content:center;gap:10px;text-align:center;padding:8%;color:#fff;font-weight:700;background:#000}
+.msg[hidden]{display:none}
+.bars{z-index:1;background:linear-gradient(90deg,#c0c0c0 0 14.28%,#c0c000 0 28.57%,#00c0c0 0 42.85%,#00c000 0 57.14%,#c000c0 0 71.42%,#c00000 0 85.71%,#0000c0 0)}
+.bars[hidden]{display:none}
+.card{background:#000c;border:2px solid #fff;padding:14px 18px;border-radius:6px;font-size:clamp(14px,2.4vw,18px);line-height:1.5}
+.card small{display:block;font-weight:400;color:#ddd;margin-top:6px}
+.card a{color:var(--accent)}
+.off{z-index:7;background:radial-gradient(ellipse at 40% 35%,#6f7d78,#3d4744 70%,#262d2b);transition:opacity .4s}
+.off::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 20px 6px #fff8;transform:translate(-50%,-50%) scale(0);transition:transform .25s}
+.off.blip::after{transform:translate(-50%,-50%) scale(1)}
+.off.hide{opacity:0;pointer-events:none}
+.sound{z-index:8;inset:auto;left:50%;bottom:8%;width:auto;height:auto;transform:translateX(-50%);
+ font:700 15px "Noto Sans TC",sans-serif;padding:10px 16px;min-height:44px;border-radius:999px;border:2px solid #fff;background:#000b;color:#fff;cursor:pointer;animation:pulse 1.4s infinite}
+.sound[hidden]{display:none}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #ffffff33}}
+
+/* 下方面板：左喇叭、中間品牌、右邊一排小按鈕 */
+.base{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:10px 4px 14px}
+.grille{height:30px;max-width:150px;background:repeating-linear-gradient(90deg,#4e4d4a 0 3px,#0000 3px 7px);border-radius:3px;opacity:.75;
+ box-shadow:inset 0 1px 0 #0003}
+.brand{font:900 clamp(11px,1.8vw,14px)/1 "Noto Sans TC",sans-serif;letter-spacing:.22em;color:#3f3e3b;text-shadow:0 1px 0 #d6d5d1;text-align:center}
+.keys{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.key{width:40px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ font:700 9px/1 "Noto Sans TC",sans-serif;color:#3a3936}
+.key::before{content:"";display:block;width:24px;height:11px;border-radius:3px;background:linear-gradient(180deg,#d3d2ce,#9e9d99);box-shadow:0 2px 0 #5f5e5a,0 3px 3px #0005}
+.key:active::before{transform:translateY(2px);box-shadow:0 0 0 #5f5e5a}
+.key.pw::before{width:28px;background:linear-gradient(180deg,#c9c8c4,#8f8e8a)}
+.led{width:7px;height:7px;border-radius:50%;background:#411;box-shadow:inset 0 1px 2px #000;margin-right:6px}
+.led.on{background:#3f6;box-shadow:0 0 7px #3f6}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.feet{display:flex;justify-content:space-between;max-width:660px;margin:0 auto}
+.feet i{display:block;width:80px;height:12px;background:#2a2a2a;border-radius:0 0 8px 8px}
+
+/* now playing + guide */
+.now{max-width:860px;margin:22px auto 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:baseline}
+.now .ch{font:48px/1 VT323,monospace;color:var(--accent)}
+.now b{font-size:clamp(19px,3vw,24px)}
+.now span{grid-column:2;color:var(--muted);font-size:15px}
+.guide{max-width:860px;margin:26px auto 0}
+.guide h2{font-size:22px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:#0003;margin-bottom:8px;cursor:pointer;border:2px solid #0000}
+.row.cur{border-color:var(--accent);background:#0005}
+.row .n{font:30px/1 VT323,monospace;color:var(--osd)}
+.row .t{font-weight:700}
+.row .s{color:var(--muted);font-size:14px}
+.row .tag{font-size:13px;color:var(--muted)}
+.hint{color:var(--muted);font-size:14px;margin-top:14px}
+kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;padding:0 5px}
+@media(max-width:520px){.grille{display:none}.base{grid-template-columns:auto minmax(0,1fr)}.brand{text-align:start}.key{width:36px}}
+@media(prefers-reduced-motion:reduce){.sound{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>懷舊電視台</h1>
+ <p>按頻道鈕轉台，節目照表 24 小時播出。</p>
+</header>
+<main>
+ <div class="tv">
+  <div class="bezel">
+    <div class="screen" id="screen">
+     <div class="bars" id="bars" hidden></div>
+     <div class="msg" id="msg" hidden></div>
+     <div id="yt"></div>
+     <canvas id="snow"></canvas>
+     <div class="scan"></div>
+     <div class="glass"></div>
+     <div class="osd" id="osd">CH 01</div>
+     <div class="vol" id="vol"></div>
+     <div class="off" id="off"></div>
+     <button class="sound" id="sound" hidden>按一下開聲音</button>
+    </div>
+  </div>
+  <div class="base">
+   <div class="grille" aria-hidden="true"></div>
+   <div class="brand">SUNRISE</div>
+   <div class="keys">
+    <span class="led" id="led"></span>
+    <button class="key pw" id="power" aria-label="電源">POWER</button>
+    <button class="key" id="volDown" aria-label="音量小">VOL−</button>
+    <button class="key" id="volUp" aria-label="音量大">VOL＋</button>
+    <button class="key" id="chDown" aria-label="上一台">CH▼</button>
+    <button class="key" id="chUp" aria-label="下一台">CH▲</button>
+   </div>
+  </div>
+ </div>
+ <div class="feet"><i></i><i></i></div>
+
+ <section class="now" aria-live="polite">
+  <div class="ch" id="nowCh">01</div><b id="nowTitle">開機中</b>
+  <span id="nowInfo"></span>
+ </section>
+
+ <section class="guide">
+  <h2>節目表</h2>
+  <div id="list"></div>
+  <p class="hint">鍵盤：<kbd>↑</kbd><kbd>↓</kbd> 轉台、<kbd>←</kbd><kbd>→</kbd> 音量、<kbd>P</kbd> 開關機。</p>
+ </section>
+</main>
+
+<script>
+{
+// =====================================================================
+//  頻道設定：要加影片，就在 videos 裡多加一行 { id, title, dur }
+//  id   = YouTube 網址 watch?v= 後面那串
+//  dur  = 影片長度（秒）。不確定就先填估計值，播放時會自動用實際長度校正
+// =====================================================================
+const CHANNELS = [
+  { no: 1, name: "民視戲劇台", videos: [
+      { id: "xGk9xcaVfso", title: "飛龍在天 第 1 集", dur: 2580 },  // 長度為估計值（約 43 分）
+      // { id: "影片ID", title: "飛龍在天 第 2 集", dur: 2585 },
+  ]},
+  { no: 2, name: "（空頻道：放你的卡通）", videos: [
+      // { id: "影片ID", title: "節目名稱", dur: 1320 },
+  ]},
+  { no: 3, name: "（空頻道：放廣告或 MV）", videos: [
+      // { id: "影片ID", title: "節目名稱", dur: 240 },
+  ]},
+];
+// 開播時間：所有頻道從這一刻開始算起（2027/1/1 00:00 台北時間）
+const EPOCH = Date.UTC(2026, 11, 31, 16, 0, 0);
+const SNOW_MS = 750;
+// =====================================================================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const clock = s => { s = Math.floor(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60); return (h ? h + ":" + pad(m) : m) + ":" + pad(s%60); };
+
+let cur = 0, on = true, volume = 60, muted = true, player = null, ytReady = false, ytFailed = false, snowTimer = 0, tuneId = 0;
+
+// ---- 24 小時排程：(現在 - 開播時間) 對總長取餘數，找出此刻播哪一部、從第幾秒 ----
+function nowPlaying(ch) {
+  const list = ch.videos;
+  if (!list.length) return null;
+  const total = list.reduce((a, v) => a + v.dur, 0);
+  let t = ((Date.now() - EPOCH) / 1000) % total;
+  if (t < 0) t += total;
+  for (let i = 0; i < list.length; i++) {
+    if (t < list[i].dur) return { video: list[i], index: i, offset: t, left: list[i].dur - t };
+    t -= list[i].dur;
+  }
+  return { video: list[0], index: 0, offset: 0, left: list[0].dur };
+}
+
+// ---- 雪花雜訊 + 沙沙聲 ----
+const cv = $("snow"), cx = cv.getContext("2d");
+let snowRun = false, audio = null;
+function sizeSnow() { cv.width = 320; cv.height = 240; }
+sizeSnow();
+function drawSnow() {
+  if (!snowRun) return;
+  const img = cx.createImageData(cv.width, cv.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255 | 0; d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255; }
+  cx.putImageData(img, 0, 0);
+  requestAnimationFrame(drawSnow);
+}
+function hiss(ms) {
+  if (muted || !on) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const n = audio.sampleRate * ms / 1000, buf = audio.createBuffer(1, n, audio.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+    const src = audio.createBufferSource(), g = audio.createGain();
+    g.gain.value = 0.08 * volume / 100;
+    src.buffer = buf; src.connect(g).connect(audio.destination); src.start();
+  } catch (e) {}
+}
+function snow(onOff, ms) {
+  clearTimeout(snowTimer);
+  snowRun = onOff; cv.classList.toggle("on", onOff);
+  if (onOff) { drawSnow(); if (ms) hiss(ms); }
+}
+
+// ---- 螢幕訊息 ----
+function showMsg(html, bars) {
+  $("msg").innerHTML = html; $("msg").hidden = !html;
+  $("bars").hidden = !bars;
+  if (bars) $("msg").style.background = "transparent"; else $("msg").style.background = "";
+}
+function osd() {
+  const o = $("osd"); o.textContent = "CH " + pad(CHANNELS[cur].no); o.classList.add("on");
+  clearTimeout(osd.t); osd.t = setTimeout(() => o.classList.remove("on"), 2500);
+}
+function volOsd() {
+  const v = $("vol"); v.textContent = "音量 " + "█".repeat(Math.round(volume / 10)) + "░".repeat(10 - Math.round(volume / 10));
+  v.classList.add("on"); clearTimeout(volOsd.t); volOsd.t = setTimeout(() => v.classList.remove("on"), 1800);
+}
+
+// ---- 轉台 ----
+function tune(withSnow = true) {
+  if (!on) return;
+  const id = ++tuneId, ch = CHANNELS[cur], np = nowPlaying(ch);
+  osd(); renderNow(np); renderList();
+  if (withSnow) snow(true, SNOW_MS);
+  setTimeout(() => {
+    if (id !== tuneId || !on) return;
+    if (!np) { showMsg("", false); snow(true); $("nowInfo").textContent = "這一台還沒有節目，在程式最上面的 CHANNELS 加影片就會開播。"; return; }
+    if (ytFailed) { snow(false); $("sound").hidden = true; showMsg(blockedCard(np), true); return; }
+    if (!ytReady) { snow(true); return; }
+    showMsg("", false);
+    player.loadVideoById({ videoId: np.video.id, startSeconds: Math.floor(np.offset) });
+    applyVolume();
+    setTimeout(() => { if (id === tuneId) snow(false); }, 400);
+  }, withSnow ? SNOW_MS : 0);
+}
+function blockedCard(np) {
+  return '<div class="card">這個預覽頁不允許載入 YouTube 播放器<small>現在這台應該播：' + esc(np.video.title) + '，從 ' + clock(np.offset) +
+    ' 開始<br>放到 GitHub Pages 等一般網站上就能直接播放<br><a href="https://www.youtube.com/watch?v=' + encodeURIComponent(np.video.id) +
+    '&t=' + Math.floor(np.offset) + 's" target="_blank" rel="noopener">到 YouTube 從這一秒開始看</a></small></div>';
+}
+function step(d) { cur = (cur + d + CHANNELS.length) % CHANNELS.length; tune(); }
+
+// ---- 音量 / 電源 ----
+function applyVolume() {
+  if (!player || !ytReady) return;
+  try { player.setVolume(volume); muted ? player.mute() : player.unMute(); } catch (e) {}
+}
+function vol(d) { volume = Math.max(0, Math.min(100, volume + d)); if (d > 0 && muted) unmute(); applyVolume(); volOsd(); }
+function unmute() { muted = false; $("sound").hidden = true; applyVolume(); try { audio && audio.resume(); } catch (e) {} }
+function power() {
+  on = !on; $("led").classList.toggle("on", on);
+  const off = $("off");
+  if (on) { off.classList.add("blip"); setTimeout(() => { off.classList.remove("blip"); off.classList.add("hide"); tune(); }, 250); }
+  else { tuneId++; snow(false); try { player && player.pauseVideo(); } catch (e) {} off.classList.remove("hide"); off.classList.add("blip"); setTimeout(() => off.classList.remove("blip"), 300); }
+}
+
+// ---- 畫面文字 ----
+function renderNow(np) {
+  const ch = CHANNELS[cur];
+  $("nowCh").textContent = pad(ch.no);
+  $("nowTitle").textContent = np ? np.video.title : ch.name;
+  $("nowInfo").textContent = np ? ch.name + "・播到 " + clock(np.offset) + "，還剩 " + clock(np.left) : "";
+}
+function renderList() {
+  $("list").innerHTML = CHANNELS.map((ch, i) => {
+    const np = nowPlaying(ch);
+    return '<div class="row' + (i === cur ? ' cur' : '') + '" data-i="' + i + '"><div class="n">' + pad(ch.no) + '</div><div><div class="t">' +
+      esc(np ? np.video.title : "無訊號") + '</div><div class="s">' + esc(ch.name) + '</div></div><div class="tag">' +
+      (np ? ch.videos.length + " 部・播到 " + clock(np.offset) : "待加入") + '</div></div>';
+  }).join("");
+}
+$("list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) { cur = +r.dataset.i; tune(); } });
+
+// ---- YouTube 播放器 ----
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player("yt", {
+    playerVars: { autoplay: 1, mute: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, modestbranding: 1 },
+    events: {
+      onReady: () => { ytReady = true; tune(false); },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING) {
+          // 用播放器回報的實際長度校正節目表
+          const np = nowPlaying(CHANNELS[cur]), real = player.getDuration();
+          if (np && real > 0 && Math.abs(real - np.video.dur) > 3) { np.video.dur = Math.round(real); renderList(); }
+        }
+        if (e.data === YT.PlayerState.ENDED) tune();
+      },
+      onError: e => {
+        const np = nowPlaying(CHANNELS[cur]);
+        const why = (e.data === 101 || e.data === 150) ? "這部影片的上傳者不允許嵌入播放，請換一部" : "這部影片目前無法播放（錯誤 " + e.data + "）";
+        snow(false); showMsg('<div class="card">' + why + '<small>' + esc(np ? np.video.title : "") + '</small></div>', true);
+      }
+    }
+  });
+};
+const tag = document.createElement("script");
+tag.src = "https://www.youtube.com/iframe_api";
+tag.onerror = () => { ytFailed = true; tune(false); };
+document.head.appendChild(tag);
+setTimeout(() => { if (!ytReady && !ytFailed) { ytFailed = true; tune(false); } }, 5000);
+
+// ---- 操作 ----
+$("chUp").onclick = () => step(1);
+$("chDown").onclick = () => step(-1);
+$("volUp").onclick = () => vol(10);
+$("volDown").onclick = () => vol(-10);
+$("power").onclick = power;
+$("sound").onclick = unmute;
+addEventListener("keydown", e => {
+  if (e.key === "ArrowUp") { e.preventDefault(); step(1); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); step(-1); }
+  else if (e.key === "ArrowRight") vol(10);
+  else if (e.key === "ArrowLeft") vol(-10);
+  else if (e.key === "p" || e.key === "P") power();
+});
+setInterval(() => { if (on) { renderNow(nowPlaying(CHANNELS[cur])); renderList(); } }, 1000);
+
+// 開機
+$("sound").hidden = false;
+$("led").classList.add("on");
+snow(true);
+renderNow(nowPlaying(CHANNELS[cur])); renderList();
+setTimeout(() => $("off").classList.add("hide"), 200);
+}
+</script>
+</body>
+</html>
