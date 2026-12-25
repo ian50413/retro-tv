@@ -19,11 +19,11 @@ const CHANNELS = [
     ],
     videos: [
       // 依首播時間排序
-      { file: "videos/meigui-01.mp4", title: "玫瑰瞳鈴眼（前 10 秒）", start: 0, end: 10 },
-      { file: "videos/feilong-01.mp4", title: "飛龍在天 第 1 集（前 10 秒）", start: 0, end: 10 },
-      { file: "videos/shuilinglong-01.mp4", title: "藍色水玲瓏（前 10 秒）", start: 0, end: 10 },
-      { file: "videos/yinanwang-01.mp4", title: "意難忘（前 10 秒）", start: 0, end: 10 },
-      { file: "videos/minjian-01.mp4", title: "民間劇場（前 10 秒）", start: 0, end: 10 },
+      { file: "videos/minjian-01.mp4", title: "台灣奇案（前 13 秒）", start: 0, end: 13 },
+      { file: "videos/meigui-01.mp4", title: "玫瑰瞳鈴眼（前 13 秒）", start: 0, end: 13 },
+      { file: "videos/feilong-01.mp4", title: "飛龍在天 第 1 集（前 13 秒）", start: 0, end: 13 },
+      { file: "videos/shuilinglong-01.mp4", title: "藍色水玲瓏（前 13 秒）", start: 0, end: 13 },
+      { file: "videos/yinanwang-01.mp4", title: "意難忘（前 13 秒）", start: 0, end: 13 },
       // { file: "videos/feilong-02.mp4", title: "飛龍在天 第 2 集" },
   ]},
 ];
