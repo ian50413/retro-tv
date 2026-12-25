@@ -17,25 +17,47 @@ h1{margin:0;font-weight:900;font-size:clamp(30px,5vw,46px);line-height:1.05;lett
 header p{margin:6px 0 0;color:var(--muted)}
 main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
 
-/* ---------- TV（照 2000 年前後的銀灰色小映像管電視） ---------- */
-.tv{position:relative;margin:18px auto 0;max-width:820px;padding:clamp(14px,3vw,28px) clamp(14px,3vw,28px) 0;border-radius:18px 18px 12px 12px;
- background:linear-gradient(180deg,#bdbcb8 0%,#a9a8a4 40%,#8f8e8a 100%);
- box-shadow:0 30px 60px #0008,inset 0 2px 0 #e6e5e1,inset 0 -3px 0 #6f6e6a,inset 3px 0 0 #c9c8c4,inset -3px 0 0 #7c7b77}
-.bezel{position:relative;padding:clamp(14px,3.4vw,30px);border-radius:26px;
- background:linear-gradient(160deg,#9d9c98,#8a8985 55%,#7b7a76);
- box-shadow:inset 0 3px 3px #c4c3bf,inset 0 -4px 6px #5d5c58,0 1px 0 #d0cfcb}
-.bezel::before{content:"";position:absolute;inset:clamp(8px,1.8vw,16px);border-radius:20px;background:#2a2b2a;box-shadow:inset 0 4px 10px #000c}
-.screen{position:relative;aspect-ratio:4/3;border-radius:20px/26px;overflow:hidden;background:#000;isolation:isolate;
- box-shadow:0 0 0 3px #1a1b1a}
+/* ---------- TV（照 2000 年前後的銀灰色映像管電視，做舊） ---------- */
+:root{
+ --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .28 0 0 0 0 .24 0 0 0 0 .18 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ --stain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.007' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .35 0 0 0 0 .22 1.6 0 0 0 -.92'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+ --scratch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='420'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M24 38l96-7M310 118l74 19M150 262l118-11M430 58l38 29M62 336l84 5M372 300l60-22M210 40l30 3' stroke='%23fff' stroke-opacity='.45' stroke-width='.9'/%3E%3Cpath d='M26 40l94-7M312 120l72 18M152 264l116-11M432 60l36 28M64 338l82 5' stroke='%23000' stroke-opacity='.18' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tv{position:relative;margin:18px auto 0;max-width:820px;padding:clamp(16px,3.4vw,32px) clamp(16px,3.4vw,32px) 0;border-radius:22px 22px 14px 14px;
+ background:var(--scratch),var(--stain),var(--noise),
+  linear-gradient(90deg,#0000 82%,#00000026),
+  radial-gradient(ellipse at 6% 96%,#5a462a44,#0000 38%),
+  linear-gradient(180deg,#c3bdae 0%,#aea898 42%,#918b7d 100%);
+ box-shadow:0 34px 60px #000a,8px 0 0 -2px #0003,inset 0 3px 0 #e2ddd0,inset 0 -4px 0 #6c675d,inset 4px 0 0 #c9c3b5,inset -4px 0 0 #77736a}
+/* 機身右側的厚度 */
+.side{position:absolute;top:1.5%;bottom:2.5%;left:calc(100% - 2px);width:clamp(12px,3.6vw,36px);border-radius:0 10px 10px 0;
+ background:var(--noise),linear-gradient(90deg,#8c8679 0%,#716c62 55%,#55514a 100%);
+ clip-path:polygon(0 0,100% 7%,100% 93%,0 100%);box-shadow:inset 2px 0 0 #a9a497}
+/* 螢幕外圈：往內凹一階的框 */
+.bezel{position:relative;padding:clamp(16px,3.6vw,32px);border-radius:30px;
+ background:var(--noise),linear-gradient(160deg,#a8a294,#938d80 55%,#837e72);
+ box-shadow:inset 0 4px 4px #ccc6b8,inset 0 -5px 8px #5a564e,0 1px 0 #d4cfc2,0 -2px 0 #7f7a6f}
+.bezel::before{content:"";position:absolute;inset:clamp(9px,2vw,18px);border-radius:24px;
+ background:linear-gradient(180deg,#151615,#2b2c2a 60%,#3a3a37);box-shadow:inset 0 8px 14px #000e,inset 0 -2px 3px #ffffff1c}
+/* 映像管：四角大圓弧，往前凸 */
+.screen{position:relative;aspect-ratio:4/3;border-radius:10%/13%;overflow:hidden;background:#000;isolation:isolate;
+ box-shadow:0 0 0 2px #101110,0 6px 14px #000a}
 .screen>*{position:absolute;inset:0;width:100%;height:100%;border:0}
 #yt{pointer-events:none}
 #yt iframe{width:100%;height:100%;transform:scale(1.02)}
 #snow{z-index:3;opacity:0;transition:opacity .12s}
 #snow.on{opacity:1}
 .scan{z-index:4;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0006 2px 3px);mix-blend-mode:multiply}
+/* 玻璃：中間亮、邊緣暗、左上反光，看起來往前鼓起 */
 .glass{z-index:5;pointer-events:none;border-radius:inherit;
- background:radial-gradient(ellipse at 50% 45%,#0000 55%,#000a 100%),linear-gradient(160deg,#ffffff22 0%,#fff0 32%);
- box-shadow:inset 0 0 40px #000c}
+ background:
+  radial-gradient(ellipse 34% 22% at 28% 18%,#ffffff38,#fff0 72%),
+  radial-gradient(ellipse 70% 55% at 50% 44%,#ffffff0d,#fff0 70%),
+  radial-gradient(ellipse 115% 95% at 50% 50%,#0000 56%,#0000004d 80%,#000000b3 100%),
+  linear-gradient(172deg,#ffffff1a 0%,#fff0 38%);
+ box-shadow:inset 0 0 46px 10px #000c,inset 0 16px 24px -14px #ffffff40,inset 0 -10px 18px -10px #ffffff14}
+.glass::after{content:"";position:absolute;left:9%;right:9%;top:3.5%;height:22%;border-radius:50%/100% 100% 0 0;
+ border-top:2px solid #ffffff22;filter:blur(1px)}
 .osd{z-index:6;pointer-events:none;inset:auto;top:6%;right:7%;width:auto;height:auto;font:clamp(28px,6vw,54px)/1 VT323,monospace;color:var(--osd);text-shadow:0 0 6px #5dff7a99,2px 2px 0 #000;opacity:0;transition:opacity .3s}
 .osd.on{opacity:1}
 .vol{z-index:6;pointer-events:none;inset:auto 8% 9% 8%;width:auto;height:auto;font:clamp(18px,3.6vw,30px)/1 VT323,monospace;color:var(--osd);text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .3s}
@@ -47,7 +69,7 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
 .card{background:#000c;border:2px solid #fff;padding:14px 18px;border-radius:6px;font-size:clamp(14px,2.4vw,18px);line-height:1.5}
 .card small{display:block;font-weight:400;color:#ddd;margin-top:6px}
 .card a{color:var(--accent)}
-.off{z-index:7;background:radial-gradient(ellipse at 40% 35%,#6f7d78,#3d4744 70%,#262d2b);transition:opacity .4s}
+.off{z-index:7;background:radial-gradient(ellipse at 38% 32%,#76837d,#46504c 55%,#262d2b 85%,#141816);transition:opacity .4s}
 .off::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 20px 6px #fff8;transform:translate(-50%,-50%) scale(0);transition:transform .25s}
 .off.blip::after{transform:translate(-50%,-50%) scale(1)}
 .off.hide{opacity:0;pointer-events:none}
@@ -60,11 +82,11 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
 .base{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:10px 4px 14px}
 .grille{height:30px;max-width:150px;background:repeating-linear-gradient(90deg,#4e4d4a 0 3px,#0000 3px 7px);border-radius:3px;opacity:.75;
  box-shadow:inset 0 1px 0 #0003}
-.brand{font:900 clamp(11px,1.8vw,14px)/1 "Noto Sans TC",sans-serif;letter-spacing:.22em;color:#3f3e3b;text-shadow:0 1px 0 #d6d5d1;text-align:center}
+.brand{font:900 clamp(11px,1.8vw,14px)/1 "Noto Sans TC",sans-serif;letter-spacing:.22em;color:#46423b;opacity:.85;text-shadow:0 1px 0 #d8d2c4;text-align:center}
 .keys{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px}
 .key{width:40px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
  font:700 9px/1 "Noto Sans TC",sans-serif;color:#3a3936}
-.key::before{content:"";display:block;width:24px;height:11px;border-radius:3px;background:linear-gradient(180deg,#d3d2ce,#9e9d99);box-shadow:0 2px 0 #5f5e5a,0 3px 3px #0005}
+.key::before{content:"";display:block;width:24px;height:11px;border-radius:3px;background:var(--noise),linear-gradient(180deg,#cfc9bb,#9b9589);box-shadow:0 2px 0 #5f5e5a,0 3px 3px #0005}
 .key:active::before{transform:translateY(2px);box-shadow:0 0 0 #5f5e5a}
 .key.pw::before{width:28px;background:linear-gradient(180deg,#c9c8c4,#8f8e8a)}
 .key.menu::before{width:14px;height:8px;border-radius:2px}
@@ -77,7 +99,7 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
 .led.on{background:#3f6;box-shadow:0 0 7px #3f6}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .feet{display:flex;justify-content:space-between;max-width:660px;margin:0 auto}
-.feet i{display:block;width:80px;height:12px;background:#2a2a2a;border-radius:0 0 8px 8px}
+.feet i{display:block;width:80px;height:12px;background:#2a2826;border-radius:0 0 8px 8px}
 
 /* now playing + guide */
 .now{max-width:860px;margin:22px auto 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:baseline}
@@ -105,6 +127,7 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 </header>
 <main>
  <div class="tv">
+  <div class="side" aria-hidden="true"></div>
   <div class="bezel">
     <div class="screen" id="screen">
      <div class="bars" id="bars" hidden></div>
