@@ -27,7 +27,7 @@ const CHANNELS = [
       { file: "videos/ad-08.mp4", title: "御茶園" },
     ],
     videos: [
-      { file: "videos/wangzi-01.mp4", title: "王子變青蛙（前 13 秒）", start: 0, end: 13 },
+      { file: "videos/wangzi-01.mp4", title: "王子變青蛙" },   // 整支播完
   ]},
 ];
 // 開機時先轉到哪一台
