@@ -39,8 +39,11 @@ const CHANNELS = [
       { file: "videos/wocai-01.mp4", title: "我猜我猜我猜猜猜" },   // 整支播完；影片自帶 logo，不加浮水印
   ]},
 ];
-// 開機時先轉到哪一台
+// 開機時先轉到哪一台（自動輪播時就從這一台開始）
 const START_CH = 6;
+// true ：自動輪播，一台播完自動轉到下一個數字大的頻道，最後一台播完停在彩條
+// false：手動轉台，每一台播完停在彩條等人轉台。播放中可以按 MENU 切換
+const AUTO_PLAY = true;
 // false：切到這一台才從第一支影片的開頭播，全部播完停在彩條，不會循環
 // true ：照開播時間 24 小時輪播，誰打開都看到同一個畫面
 const LIVE_SCHEDULE = false;
@@ -56,7 +59,8 @@ const pad = n => String(n).padStart(2, "0");
 const clock = s => { s = Math.floor(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60); return (h ? h + ":" + pad(m) : m) + ":" + pad(s%60); };
 const len = v => v.end != null ? v.end - (v.start || 0) : (v.dur || 0);
 const vid = $("vid");
-let cur = Math.max(0, CHANNELS.findIndex(c => c.no === START_CH)), on = false, volume = 70, muted = false, tuneId = 0, snowTimer = 0;
+const FIRST = Math.max(0, CHANNELS.findIndex(c => c.no === START_CH));
+let auto = AUTO_PLAY, cur = FIRST, on = false, volume = 70, muted = false, tuneId = 0, snowTimer = 0;
 
 // ---- 先讀出每支影片的長度 ----
 function probe(v) {
@@ -75,7 +79,7 @@ function probeAll() { return Promise.all(CHANNELS.flatMap(ch => [...(ch.ads || [
 // 這一台要播的順序：先廣告，再節目
 function playable(ch) {
   (ch.ads || []).forEach(v => { v.isAd = true; });
-  return [...(ch.ads || []), ...ch.videos].filter(v => !v.missing && len(v) > 0);
+  return [...(ch.ads || []), ...ch.videos].filter(v => !v.missing && (len(v) > 0 || !v.checked));   // 長度還沒讀完的也先算進去
 }
 function nowPlaying(ch) {
   const list = playable(ch);
@@ -209,17 +213,25 @@ function volOsd() {
   const v = $("vol"); v.textContent = "音量 " + "█".repeat(Math.round(volume / 10)) + "░".repeat(10 - Math.round(volume / 10));
   v.classList.add("on"); clearTimeout(volOsd.t); volOsd.t = setTimeout(() => v.classList.remove("on"), 1800);
 }
+function message(text) {   // 跟音量同一個位置的綠字
+  const v = $("vol"); v.textContent = text;
+  v.classList.add("on"); clearTimeout(volOsd.t); volOsd.t = setTimeout(() => v.classList.remove("on"), 1800);
+}
 
 // ---- 轉台 ----
 // 雪花先跑完，影片才從節目表此刻該播的那一秒開始播
+// 同一台前後兩支之間要不要跑雪花：節目接節目要；廣告接節目直接切過去（那一台有 adSnow 才跑）
+const snowBetween = (ch, a, b) => !!a && !b.isAd && (!a.isAd || !!ch.adSnow);
 function tune(withSnow = true) {
   if (!on) return;
   const ch = CHANNELS[cur];
-  if (!LIVE_SCHEDULE && !tune.next) { ch.idx = 0; ch.done = false; }   // 切到這一台：從頭開始
+  if (!LIVE_SCHEDULE && !tune.next) {   // 切到這一台：從頭開始；在節目表點了節目就從那一支開始
+    ch.idx = tune.pick ? Math.max(0, playable(ch).indexOf(tune.pick)) : 0; ch.done = false;
+  }
+  tune.pick = null;
   const id = ++tuneId, np0 = current(ch);
-  // 同一台接下一支：節目接節目中間跑一段雪花；廣告接節目直接切過去（那一台有 adSnow 才跑雪花）
   const isNext = tune.next, prev = isNext && np0 ? playable(ch)[np0.index - 1] : null;
-  const cut = isNext && !(prev && !np0.video.isAd && (!prev.isAd || ch.adSnow));
+  const cut = isNext && !!np0 && !snowBetween(ch, prev, np0.video);
   tune.next = false; tune.playing = false;
   if (!cut) osd();   // 有雪花就一起顯示右上角的 CH 字樣
   renderNow(); renderList();
@@ -231,6 +243,7 @@ function tune(withSnow = true) {
     const miss = ch.videos.filter(v => v.missing).map(v => esc(v.file));
     showMsg(miss.length ? '<div class="card">找不到影片檔<small>' + miss.join("<br>") + '<br>請確認檔案放在 videos 資料夾、檔名和設定一致</small></div>' : "", !!miss.length);
     if (miss.length) snow(false);
+    if (auto && nextChannel() >= 0) setTimeout(() => { if (id === tuneId && on) goNextChannel(); }, 2000);   // 自動輪播不要卡在沒節目的台
     return;
   }
   showMsg("", false);
@@ -253,6 +266,7 @@ function tune(withSnow = true) {
       applyVolume();
       const done = () => { if (id === tuneId && on) snow(false); };
       vid.play().then(done).catch(() => {
+        if (id !== tuneId || !on) return;   // 只是因為又轉台了，不是不能播
         muted = true; applyVolume(); $("sound").hidden = false;
         vid.play().then(done).catch(() => {});
       });
@@ -262,6 +276,17 @@ function tune(withSnow = true) {
   }, snowMs);
 }
 function step(d) { if (!on) return; cur = (cur + d + CHANNELS.length) % CHANNELS.length; tune(); }
+
+// 自動輪播：下一個有節目的頻道（沒有就是 -1，停在最後一台）
+function nextChannel() {
+  if (LIVE_SCHEDULE) return -1;
+  return CHANNELS.findIndex((c, i) => i > cur && playable(c).length > 0);
+}
+function goNextChannel() { const i = nextChannel(); if (i < 0) return false; cur = i; tune(); return true; }
+function setAuto(v) {
+  auto = v; message(auto ? "自動輪播" : "手動轉台"); renderMode();
+  if (auto && on && CHANNELS[cur].done) goNextChannel();   // 已經停在彩條，就接著播下一台
+}
 
 // 播到片段的 end 或影片結尾
 function finishVideo() {
@@ -273,8 +298,10 @@ function finishVideo() {
     return;
   }
   if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(true); return; }
-  // 全部播完：停下來，顯示彩條（收播畫面），轉台再回來會從頭播
-  tuneId++; vid.pause(); ch.done = true; snow(false);
+  // 這一台播完：自動輪播就轉到下一台；不然停下來，顯示彩條（收播畫面），轉台再回來會從頭播
+  ch.done = true;
+  if (auto && goNextChannel()) return;
+  tuneId++; tune.playing = false; vid.pause(); snow(false);
   showMsg("", true); renderNow(); renderList();
 }
 vid.ontimeupdate = () => {
@@ -291,6 +318,11 @@ vid.onended = () => { if (on) finishVideo(); };
 vid.onerror = () => {
   const np = current(CHANNELS[cur]);
   if (np) np.video.missing = true;
+  if (np && !LIVE_SCHEDULE && playable(CHANNELS[cur]).length) {   // 這支不能播：接著播下一支，不要整台重來
+    if (np.index < playable(CHANNELS[cur]).length) { tune.next = true; tune(false); }
+    else { tune.playing = true; CHANNELS[cur].idx = playable(CHANNELS[cur]).length - 1; finishVideo(); }
+    return;
+  }
   tune(false);
 };
 
@@ -309,6 +341,7 @@ function power() {
   } else {
     sfx("off");
     tuneId++; snow(false); vid.pause(); $("sound").hidden = true;
+    if (auto) { cur = FIRST; renderNow(); renderList(); }   // 自動輪播：下次開機從第一台開始
     off.classList.remove("hide"); off.classList.add("blip"); setTimeout(() => off.classList.remove("blip"), 300);
   }
 }
@@ -340,22 +373,48 @@ function renderNow() {
   $("nowTitle").textContent = v.isAd ? (v.title && v.title !== "廣告" ? "廣告時間・" + v.title : "廣告時間") : v.title;
   $("nowInfo").textContent = ch.name + (on ? "・播到 " + clock(t) + "，還剩 " + clock(Math.max(0, len(v) - t)) : "・轉到這一台就會從頭播");
 }
-// 節目表：每一台照播放順序列出廣告和節目，正在播的會亮起來，找不到檔案的會劃掉
+// 這一台從轉過來到播完要幾秒（含雪花）
+function channelSecs(ch) {
+  const list = playable(ch);
+  if (!list.length) return 0;
+  return list.reduce((t, v, k) => t + len(v) + (k && snowBetween(ch, list[k-1], v) ? SNOW_MS / 1000 : 0), SNOW_MS / 1000);
+}
+const human = s => { s = Math.round(s); return s < 60 ? s + " 秒" : Math.floor(s / 60) + " 分" + (s % 60 ? " " + s % 60 + " 秒" : ""); };
+function setHtml(el, html) { if (el.shown !== html) { el.shown = html; el.innerHTML = html; } }   // 內容有變才重畫，按鈕才不會按到一半被換掉
+function renderMode() {
+  const all = CHANNELS.flatMap(ch => [...(ch.ads || []), ...ch.videos]);
+  const total = CHANNELS.slice(FIRST).reduce((t, ch) => t + channelSecs(ch), (POWER_SNOW_MS - SNOW_MS) / 1000);
+  setHtml($("mode"), "<b>" + (auto ? "自動輪播" : "手動轉台") + "</b>・" +
+    (auto ? "一台播完會自動轉到下一台" : "每一台播完會停下來，等你轉台") + "，按 MENU 切換。" +
+    (all.every(v => v.checked) ? "全部頻道播完約 <b>" + human(total) + "</b>。" : ""));
+}
+// 節目表：每一台照播放順序列出廣告和節目，點哪一個就從那一個開始播；正在播的會亮起來，找不到檔案的會劃掉
 function renderList() {
-  $("list").innerHTML = CHANNELS.map((ch, i) => {
+  renderMode();
+  setHtml($("list"), CHANNELS.map((ch, i) => {
     playable(ch);   // 先標好哪些是廣告
-    const np = on && i === cur ? current(ch) : null;
+    const np = on && i === cur ? current(ch) : null, secs = channelSecs(ch);
     const items = [...(ch.ads || []), ...ch.videos].map((v, k) => {
-      const name = v.isAd ? (v.title && v.title !== "廣告" ? v.title + "（廣告）" : "廣告") : v.title;
+      const name = (v.isAd ? (v.title && v.title !== "廣告" ? v.title + "（廣告）" : "廣告") : v.title) + (v.end == null && v.dur ? "・" + human(v.dur) : "");
       const cls = [v.isAd ? "ad" : "", v.missing ? "miss" : "", np && np.video === v ? "play" : ""].join(" ").trim();
-      return '<li class="' + cls + '">' + (k + 1) + ". " + esc(name) + (v.missing ? "（找不到檔案）" : "") + "</li>";
+      return '<li><button type="button" class="' + cls + '" data-k="' + k + '"' + (v.missing ? " disabled" : "") + ">" + (k + 1) + ". " + esc(name) + (v.missing ? "（找不到檔案）" : "") + "</button></li>";
     }).join("");
     return '<div class="row' + (i === cur ? ' cur' : '') + '" data-i="' + i + '"><div class="n">' + pad(ch.no) + '</div><div><div class="t">' +
       esc(ch.name) + '</div><ol class="order">' + items + '</ol></div><div class="tag">' +
-      (ch.videos.length ? ch.videos.length + " 部" : "節目待加") + '</div></div>';
-  }).join("");
+      (ch.videos.length ? ch.videos.length + " 部" : "節目待加") + (secs ? "<br>約 " + human(secs) : "") + '</div></div>';
+  }).join(""));
 }
-$("list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) { cur = +r.dataset.i; if (on) tune(); else { renderNow(); renderList(); } } });
+$("list").addEventListener("click", e => {
+  const r = e.target.closest(".row"); if (!r) return;
+  const b = e.target.closest("button");
+  if (b && b.disabled) return;
+  cur = +r.dataset.i;
+  if (b) {   // 點了某個節目：直接播它，電視關著就順便開機
+    const ch = CHANNELS[cur];
+    tune.pick = [...(ch.ads || []), ...ch.videos][+b.dataset.k];
+    if (on) tune(); else power();
+  } else if (on) tune(); else { renderNow(); renderList(); }
+});
 
 // ---- 臨時換一支影片檔到現在這一台（不用改程式碼，重新整理就會恢復設定） ----
 $("file").onchange = async e => {
@@ -373,12 +432,14 @@ $("volUp").onclick = () => vol(10);
 $("volDown").onclick = () => vol(-10);
 $("power").onclick = power;
 $("sound").onclick = unmute;
+$("menu").onclick = () => setAuto(!auto);
 addEventListener("keydown", e => {
   if (e.key === "ArrowUp") { e.preventDefault(); step(1); }
   else if (e.key === "ArrowDown") { e.preventDefault(); step(-1); }
   else if (e.key === "ArrowRight") vol(10);
   else if (e.key === "ArrowLeft") vol(-10);
   else if (e.key === "p" || e.key === "P") power();
+  else if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey) setAuto(!auto);
 });
 setInterval(() => { renderNow(); renderList(); }, 1000);
 
