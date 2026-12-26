@@ -8,6 +8,7 @@
 //  fill（可省略）= true 時，寬螢幕影片會放大填滿螢幕，不留上下黑邊（左右會切掉一點，上下和字幕不會切到）
 //  adSnow（可省略）= true 時，廣告和節目之間也跑雪花；沒填就直接切進節目
 //  logo（可省略，寫在單支影片裡）= 播這支影片時右上角的電視台浮水印（透明背景 PNG）；影片自帶 logo 的就不用填
+//  logoLeft（可省略，寫在頻道裡）= true 時這一台的浮水印放左上角
 // =====================================================================
 const CHANNELS = [
   { no: 6, name: "民視戲劇台",
@@ -37,6 +38,9 @@ const CHANNELS = [
     videos: [
       { file: "videos/zongyi-01.mp4", title: "綜藝大哥大（前 13 秒）", start: 0, end: 13, logo: "videos/logo-10.png" },
       { file: "videos/wocai-01.mp4", title: "我猜我猜我猜猜猜" },   // 整支播完；影片自帶 logo，不加浮水印
+  ]},
+  { no: 11, name: "霹靂衛星電視台", fill: true, adSnow: true, logoLeft: true, videos: [
+      { file: "videos/pili-01.mp4", title: "霹靂布袋戲 霹靂劍蹤", logo: "videos/logo-11.png" },   // 整支播完
   ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
@@ -353,6 +357,7 @@ $("logo").onload = () => { const el = $("logo"); el.style.width = 8.8 * Math.sqr
 function renderLogo(ch) {
   const el = $("logo"), np = on ? current(ch) : null, src = np && np.video.logo || "";
   if (src && el.getAttribute("src") !== src) el.src = src;
+  if (src) el.classList.toggle("left", !!ch.logoLeft);
   el.hidden = !src || el.dataset.bad === src;
 }
 function renderNow() {
