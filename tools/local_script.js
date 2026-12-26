@@ -36,6 +36,7 @@ const CHANNELS = [
     ],
     videos: [
       { file: "videos/zongyi-01.mp4", title: "綜藝大哥大（前 13 秒）", start: 0, end: 13, logo: "videos/logo-10.png" },
+      { file: "videos/wocai-01.mp4", title: "我猜我猜我猜猜猜（前 13 秒）", start: 0, end: 13 },   // 影片自帶 logo，不加浮水印
   ]},
 ];
 // 開機時先轉到哪一台
