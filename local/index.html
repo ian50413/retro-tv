@@ -174,6 +174,7 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 //  title = 節目名稱
 //  start / end（可省略）= 只播這一段，單位秒；沒填 end 就播到影片結尾，長度會自動讀取
 //  ads（可省略）= 這一台節目前先播的廣告，照順序播完才進節目；找不到檔案會自動跳過
+//  fill（可省略）= true 時，寬螢幕影片會放大填滿螢幕，不留上下黑邊（左右會切掉一點，上下和字幕不會切到）
 // =====================================================================
 const CHANNELS = [
   { no: 6, name: "民視戲劇台",
@@ -189,7 +190,7 @@ const CHANNELS = [
       { file: "videos/yinanwang-01.mp4", title: "意難忘（前 13 秒）", start: 0, end: 13 },
       // { file: "videos/feilong-02.mp4", title: "飛龍在天 第 2 集" },
   ]},
-  { no: 8, name: "台視",
+  { no: 8, name: "台視", fill: true,
     ads: [
       { file: "videos/ad-08.mp4", title: "御茶園" },
     ],
@@ -441,6 +442,10 @@ vid.ontimeupdate = () => {
   if (!np || vid.dataset.file !== np.video.file || vid.paused) return;
   if (np.video.end != null && vid.currentTime >= np.video.end - 0.05) finishVideo();
 };
+vid.addEventListener("loadedmetadata", () => {
+  const wide = vid.videoWidth / vid.videoHeight > 4 / 3;
+  vid.style.objectFit = CHANNELS[cur].fill && wide ? "cover" : "contain";
+});
 vid.onended = () => { if (on) finishVideo(); };
 vid.onerror = () => {
   const np = current(CHANNELS[cur]);
