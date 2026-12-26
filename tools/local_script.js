@@ -7,6 +7,7 @@
 //  ads（可省略）= 這一台節目前先播的廣告，照順序播完才進節目；找不到檔案會自動跳過
 //  fill（可省略）= true 時，寬螢幕影片會放大填滿螢幕，不留上下黑邊（左右會切掉一點，上下和字幕不會切到）
 //  adSnow（可省略）= true 時，廣告和節目之間也跑雪花；沒填就直接切進節目
+//  logo（可省略）= 這一台右上角的浮水印圖檔（透明背景 PNG），播影片時一直顯示
 // =====================================================================
 const CHANNELS = [
   { no: 6, name: "民視戲劇台",
@@ -29,7 +30,7 @@ const CHANNELS = [
     videos: [
       { file: "videos/wangzi-01.mp4", title: "王子變青蛙" },   // 整支播完
   ]},
-  { no: 10, name: "中視", fill: true, adSnow: true,
+  { no: 10, name: "中視", fill: true, adSnow: true, logo: "videos/logo-10.png",
     ads: [
       { file: "videos/ad-10.mp4", title: "黃易派來的" },
     ],
@@ -312,8 +313,15 @@ function power() {
 }
 
 // ---- 畫面文字 ----
+$("logo").onerror = () => { CHANNELS[cur].logo = ""; $("logo").hidden = true; };   // 找不到圖檔就不顯示
+function renderLogo(ch) {
+  const el = $("logo"), show = !!ch.logo && on && !ch.done && playable(ch).length > 0;
+  if (show && el.getAttribute("src") !== ch.logo) el.src = ch.logo;
+  el.hidden = !show;
+}
 function renderNow() {
   const ch = CHANNELS[cur];
+  renderLogo(ch);
   $("nowCh").textContent = pad(ch.no);
   const list = playable(ch);
   if (!list.length) { $("nowTitle").textContent = ch.name; $("nowInfo").textContent = "這一台還沒有節目，在 CHANNELS 加影片檔就會開播。"; return; }

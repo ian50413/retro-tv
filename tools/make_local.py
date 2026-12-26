@@ -9,11 +9,11 @@ def rep(old,new):
 rep('<title>懷舊電視台</title>','<title>懷舊電視台（私人版）</title>')
 s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s)
 s=s.replace('<link rel="preconnect" href="https://fonts.googleapis.com">\n','')
-rep('#yt{pointer-events:none}\n#yt iframe{width:100%;height:100%;transform:scale(1.02)}','#vid{object-fit:contain;background:#000;pointer-events:none}')
+rep('#yt{pointer-events:none}\n#yt iframe{width:100%;height:100%;transform:scale(1.02)}','#vid{object-fit:contain;background:#000;pointer-events:none}\n/* 電視台浮水印：CH 字樣出現時先讓開 */\n.logo{z-index:1;pointer-events:none;inset:7% 8% auto auto;width:12%;height:auto;opacity:.85;transition:opacity .3s}\n.logo[hidden]{display:none}\n.screen:has(.osd.on) .logo{opacity:0}')
 rep('.key.menu::before{width:14px;height:8px;border-radius:2px}\n.screen.touch #yt{pointer-events:auto}\n.screen.touch{box-shadow:0 0 0 3px var(--accent)}\n.login{','.pick{')
 rep('.login a{color:var(--muted)}\n.login a:hover{color:var(--ink)}','.pick label{color:var(--muted);text-decoration:underline;cursor:pointer}\n.pick label:hover{color:var(--ink)}\n.pick input{position:absolute;width:1px;height:1px;opacity:0}')
 rep('<p>按頻道鈕轉台，切到哪一台就從頭播。</p>','<p>按 POWER 開機，按頻道鈕轉台，切到哪一台就從頭播。</p>')
-rep('     <div id="yt"></div>','     <video id="vid" playsinline preload="auto"></video>')
+rep('     <div id="yt"></div>','     <video id="vid" playsinline preload="auto"></video>\n     <img class="logo" id="logo" alt="" hidden>')
 rep('\n    <button class="key menu" id="menu" aria-label="觸控模式：讓螢幕可以點，用來按略過廣告">MENU</button>','')
 rep(' <p class="login"><a href="https://www.youtube.com/" target="_blank" rel="noopener">登入 YouTube 帳號</a>（Premium 帳號才會沒有廣告）</p>',' <p class="pick"><label for="file">臨時換一支影片檔到現在這一台</label><input type="file" id="file" accept="video/*"></p>')
 # off overlay hint
