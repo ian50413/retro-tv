@@ -41,10 +41,9 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
  box-shadow:0 0 0 2px #101110,0 6px 14px #000a}
 .screen>*{position:absolute;inset:0;width:100%;height:100%;border:0}
 #vid{object-fit:contain;background:#000;pointer-events:none}
-/* 電視台浮水印：CH 字樣出現時先讓開 */
-.logo{z-index:1;pointer-events:none;inset:7% 8% auto auto;width:8.5%;height:auto;opacity:.85;transition:opacity .3s}
+/* 電視台浮水印：跟影片一起出現，CH 字樣疊在它上面 */
+.logo{z-index:1;pointer-events:none;inset:7% 8% auto auto;width:8.5%;height:auto;opacity:.85}
 .logo[hidden]{display:none}
-.screen:has(.osd.on) .logo{opacity:0}
 #snow{z-index:3;opacity:0;transition:opacity .12s}
 #snow.on{opacity:1}
 .scan{z-index:4;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0006 2px 3px);mix-blend-mode:multiply}
