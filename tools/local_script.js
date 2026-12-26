@@ -32,7 +32,7 @@ const CHANNELS = [
   ]},
   { no: 10, name: "中視", fill: true, adSnow: true,
     ads: [
-      { file: "videos/ad-10.mp4", title: "黃易派來的", logo: "videos/logo-10.png" },
+      { file: "videos/ad-10.mp4", title: "QOO", logo: "videos/logo-10.png" },
     ],
     videos: [
       // { file: "videos/xxx-01.mp4", title: "節目名稱（前 13 秒）", start: 0, end: 13, logo: "videos/logo-10.png" },
