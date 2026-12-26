@@ -28,7 +28,7 @@ const CHANNELS = [
       { file: "videos/ad-08.mp4", title: "御茶園" },
     ],
     videos: [
-      { file: "videos/wangzi-01.mp4", title: "王子變青蛙" },   // 整支播完
+      { file: "videos/wangzi-01.mp4", title: "王子變青蛙", logo: "videos/logo-08.png" },   // 整支播完
   ]},
   { no: 10, name: "中視", fill: true, adSnow: true,
     ads: [
@@ -314,6 +314,8 @@ function power() {
 
 // ---- 畫面文字 ----
 $("logo").onerror = () => { $("logo").dataset.bad = $("logo").getAttribute("src"); $("logo").hidden = true; };   // 找不到圖檔就不顯示
+// 寬的和方的 logo 看起來要差不多大：照長寬比調整寬度
+$("logo").onload = () => { const el = $("logo"); el.style.width = 8.8 * Math.sqrt(el.naturalWidth / el.naturalHeight) + "%"; };
 function renderLogo(ch) {
   const el = $("logo"), np = on ? current(ch) : null, src = np && np.video.logo || "";
   if (src && el.getAttribute("src") !== src) el.src = src;
@@ -337,13 +339,19 @@ function renderNow() {
   $("nowTitle").textContent = v.isAd ? (v.title && v.title !== "廣告" ? "廣告時間・" + v.title : "廣告時間") : v.title;
   $("nowInfo").textContent = ch.name + (on ? "・播到 " + clock(t) + "，還剩 " + clock(Math.max(0, len(v) - t)) : "・轉到這一台就會從頭播");
 }
+// 節目表：每一台照播放順序列出廣告和節目，正在播的會亮起來，找不到檔案的會劃掉
 function renderList() {
   $("list").innerHTML = CHANNELS.map((ch, i) => {
-    const all = playable(ch), shows = all.filter(v => !v.isAd);
-    const np = LIVE_SCHEDULE ? nowPlaying(ch) : (all.length ? { video: shows[0] || all[0], offset: 0, count: shows.length || all.length } : null);
+    playable(ch);   // 先標好哪些是廣告
+    const np = on && i === cur ? current(ch) : null;
+    const items = [...(ch.ads || []), ...ch.videos].map((v, k) => {
+      const name = v.isAd ? (v.title && v.title !== "廣告" ? v.title + "（廣告）" : "廣告") : v.title;
+      const cls = [v.isAd ? "ad" : "", v.missing ? "miss" : "", np && np.video === v ? "play" : ""].join(" ").trim();
+      return '<li class="' + cls + '">' + (k + 1) + ". " + esc(name) + (v.missing ? "（找不到檔案）" : "") + "</li>";
+    }).join("");
     return '<div class="row' + (i === cur ? ' cur' : '') + '" data-i="' + i + '"><div class="n">' + pad(ch.no) + '</div><div><div class="t">' +
-      esc(np ? np.video.title : "無訊號") + '</div><div class="s">' + esc(ch.name) + '</div></div><div class="tag">' +
-      (np ? np.count + " 部" + (LIVE_SCHEDULE ? "・播到 " + clock(np.offset) : "") : "待加入") + '</div></div>';
+      esc(ch.name) + '</div><ol class="order">' + items + '</ol></div><div class="tag">' +
+      (ch.videos.length ? ch.videos.length + " 部" : "節目待加") + '</div></div>';
   }).join("");
 }
 $("list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) { cur = +r.dataset.i; if (on) tune(); else { renderNow(); renderList(); } } });

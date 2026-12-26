@@ -18,7 +18,7 @@ rep('\n    <button class="key menu" id="menu" aria-label="觸控模式：讓螢�
 rep(' <p class="login"><a href="https://www.youtube.com/" target="_blank" rel="noopener">登入 YouTube 帳號</a>（Premium 帳號才會沒有廣告）</p>',' <p class="pick"><label for="file">臨時換一支影片檔到現在這一台</label><input type="file" id="file" accept="video/*"></p>')
 # off overlay hint
 rep(' <div class="feet"><i></i><i></i></div>',' <div class="feet"><i></i><i></i></div>\n <p class="powerhint" id="powerHint">電視目前關著，按右下角的 POWER 開機</p>')
-rep('.pick{','.powerhint{text-align:center;color:var(--muted);font-size:14px;margin:12px 0 0}\n.powerhint[hidden]{display:none}\n.pick{')
+rep('.pick{','/* 節目表：每一台的播放順序 */\n.row{align-items:start}\n.row .order{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}\n.row .order li{font-size:14px;line-height:1.3;padding:4px 9px;border-radius:6px;background:#ffffff14}\n.row .order li.ad{color:var(--muted)}\n.row .order li.play{background:var(--osd);color:#06210d;font-weight:700}\n.row .order li.miss{opacity:.6;text-decoration:line-through}\n.powerhint{text-align:center;color:var(--muted);font-size:14px;margin:12px 0 0}\n.powerhint[hidden]{display:none}\n.pick{')
 i=s.index('<script>\n{'); j=s.index('</script>\n</body>')
 script=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'local_script.js'),encoding='utf-8').read()
 s=s[:i]+'<script>\n'+script+s[j:]
