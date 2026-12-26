@@ -42,7 +42,7 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}
 .screen>*{position:absolute;inset:0;width:100%;height:100%;border:0}
 #vid{object-fit:contain;background:#000;pointer-events:none}
 /* 電視台浮水印：CH 字樣出現時先讓開 */
-.logo{z-index:1;pointer-events:none;inset:7% 8% auto auto;width:12%;height:auto;opacity:.85;transition:opacity .3s}
+.logo{z-index:1;pointer-events:none;inset:7% 8% auto auto;width:8.5%;height:auto;opacity:.85;transition:opacity .3s}
 .logo[hidden]{display:none}
 .screen:has(.osd.on) .logo{opacity:0}
 #snow{z-index:3;opacity:0;transition:opacity .12s}
@@ -206,7 +206,7 @@ const CHANNELS = [
   ]},
   { no: 10, name: "中視", fill: true, adSnow: true,
     ads: [
-      { file: "videos/ad-10.mp4", title: "黃易派來的" },
+      { file: "videos/ad-10.mp4", title: "黃易派來的", logo: "videos/logo-10.png" },
     ],
     videos: [
       // { file: "videos/xxx-01.mp4", title: "節目名稱（前 13 秒）", start: 0, end: 13, logo: "videos/logo-10.png" },

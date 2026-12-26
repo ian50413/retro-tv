@@ -9,7 +9,7 @@ def rep(old,new):
 rep('<title>懷舊電視台</title>','<title>懷舊電視台（私人版）</title>')
 s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s)
 s=s.replace('<link rel="preconnect" href="https://fonts.googleapis.com">\n','')
-rep('#yt{pointer-events:none}\n#yt iframe{width:100%;height:100%;transform:scale(1.02)}','#vid{object-fit:contain;background:#000;pointer-events:none}\n/* 電視台浮水印：CH 字樣出現時先讓開 */\n.logo{z-index:1;pointer-events:none;inset:7% 8% auto auto;width:12%;height:auto;opacity:.85;transition:opacity .3s}\n.logo[hidden]{display:none}\n.screen:has(.osd.on) .logo{opacity:0}')
+rep('#yt{pointer-events:none}\n#yt iframe{width:100%;height:100%;transform:scale(1.02)}','#vid{object-fit:contain;background:#000;pointer-events:none}\n/* 電視台浮水印：CH 字樣出現時先讓開 */\n.logo{z-index:1;pointer-events:none;inset:7% 8% auto auto;width:8.5%;height:auto;opacity:.85;transition:opacity .3s}\n.logo[hidden]{display:none}\n.screen:has(.osd.on) .logo{opacity:0}')
 rep('.key.menu::before{width:14px;height:8px;border-radius:2px}\n.screen.touch #yt{pointer-events:auto}\n.screen.touch{box-shadow:0 0 0 3px var(--accent)}\n.login{','.pick{')
 rep('.login a{color:var(--muted)}\n.login a:hover{color:var(--ink)}','.pick label{color:var(--muted);text-decoration:underline;cursor:pointer}\n.pick label:hover{color:var(--ink)}\n.pick input{position:absolute;width:1px;height:1px;opacity:0}')
 rep('<p>按頻道鈕轉台，切到哪一台就從頭播。</p>','<p>按 POWER 開機，按頻道鈕轉台，切到哪一台就從頭播。</p>')
