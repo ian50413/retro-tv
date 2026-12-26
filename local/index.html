@@ -175,6 +175,7 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 //  start / end（可省略）= 只播這一段，單位秒；沒填 end 就播到影片結尾，長度會自動讀取
 //  ads（可省略）= 這一台節目前先播的廣告，照順序播完才進節目；找不到檔案會自動跳過
 //  fill（可省略）= true 時，寬螢幕影片會放大填滿螢幕，不留上下黑邊（左右會切掉一點，上下和字幕不會切到）
+//  adSnow（可省略）= true 時，廣告和節目之間也跑雪花；沒填就直接切進節目
 // =====================================================================
 const CHANNELS = [
   { no: 6, name: "民視戲劇台",
@@ -190,12 +191,12 @@ const CHANNELS = [
       { file: "videos/yinanwang-01.mp4", title: "意難忘（前 13 秒）", start: 0, end: 13 },
       // { file: "videos/feilong-02.mp4", title: "飛龍在天 第 2 集" },
   ]},
-  { no: 8, name: "台視", fill: true,
+  { no: 8, name: "台視", fill: true, adSnow: true,
     ads: [
       { file: "videos/ad-08.mp4", title: "御茶園" },
     ],
     videos: [
-      // { file: "videos/xxx-01.mp4", title: "節目名稱（前 13 秒）", start: 0, end: 13 },
+      { file: "videos/wangzi-01.mp4", title: "王子變青蛙（前 13 秒）", start: 0, end: 13 },
   ]},
 ];
 // 開機時先轉到哪一台
@@ -376,9 +377,9 @@ function tune(withSnow = true) {
   const ch = CHANNELS[cur];
   if (!LIVE_SCHEDULE && !tune.next) { ch.idx = 0; ch.done = false; }   // 切到這一台：從頭開始
   const id = ++tuneId, np0 = current(ch);
-  // 同一台接下一支：廣告接節目直接切過去；節目接節目中間跑一段雪花
+  // 同一台接下一支：節目接節目中間跑一段雪花；廣告接節目直接切過去（那一台有 adSnow 才跑雪花）
   const isNext = tune.next, prev = isNext && np0 ? playable(ch)[np0.index - 1] : null;
-  const cut = isNext && !(prev && !prev.isAd && !np0.video.isAd);
+  const cut = isNext && !(prev && !np0.video.isAd && (!prev.isAd || ch.adSnow));
   tune.next = false; tune.playing = false;
   if (!cut) osd();   // 有雪花就一起顯示右上角的 CH 字樣
   renderNow(); renderList();
