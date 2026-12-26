@@ -176,12 +176,6 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 //  ads（可省略）= 這一台節目前先播的廣告，照順序播完才進節目；找不到檔案會自動跳過
 // =====================================================================
 const CHANNELS = [
-  { no: 2, name: "（空頻道：放你的卡通）", videos: [
-      // { file: "videos/cartoon.mp4", title: "節目名稱" },
-  ]},
-  { no: 3, name: "（空頻道：放廣告或 MV）", videos: [
-      // { file: "videos/ad.mp4", title: "節目名稱" },
-  ]},
   { no: 6, name: "民視戲劇台",
     ads: [
       { file: "videos/ad-06.mp4", title: "廣告" },
@@ -194,6 +188,13 @@ const CHANNELS = [
       { file: "videos/shuilinglong-01.mp4", title: "藍色水玲瓏（前 13 秒）", start: 0, end: 13 },
       { file: "videos/yinanwang-01.mp4", title: "意難忘（前 13 秒）", start: 0, end: 13 },
       // { file: "videos/feilong-02.mp4", title: "飛龍在天 第 2 集" },
+  ]},
+  { no: 8, name: "台視",
+    ads: [
+      { file: "videos/ad-08.mp4", title: "御茶園" },
+    ],
+    videos: [
+      // { file: "videos/xxx-01.mp4", title: "節目名稱（前 13 秒）", start: 0, end: 13 },
   ]},
 ];
 // 開機時先轉到哪一台
