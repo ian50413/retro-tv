@@ -8,7 +8,8 @@
 //  fill（可省略）= true 時，寬螢幕影片會放大填滿螢幕，不留上下黑邊（左右會切掉一點，上下和字幕不會切到）
 //  adSnow（可省略）= true 時，廣告和節目之間也跑雪花；沒填就直接切進節目
 //  logo（可省略，寫在單支影片裡）= 播這支影片時右上角的電視台浮水印（透明背景 PNG）；影片自帶 logo 的就不用填
-//  cover（可省略，寫在單支影片裡）= 用旁邊的畫面把影片原本的 logo 補掉，再把 logo 疊在正中間；數字是離螢幕上邊、右邊多遠和多大（%）
+//  cover（可省略，寫在單支影片裡）= 用旁邊的畫面把影片原本的 logo 補掉，再把 logo 疊上去；數字是離螢幕上邊、右邊多遠和多大（%），
+//    right 負的 = 超出螢幕右邊；logoX、logoY（可省略）= 新 logo 的中心離右邊、上邊多遠，不寫就在補丁正中間
 //  logoLeft（可省略，寫在頻道裡）= true 時這一台的浮水印放左上角
 // =====================================================================
 const CHANNELS = [
@@ -46,7 +47,7 @@ const CHANNELS = [
   { no: 12, name: "華視", fill: true, adSnow: true, videos: [
       { file: "videos/xinwen-01.mp4", title: "華視新聞" },   // 整支播完；不加浮水印
       { file: "videos/baoqingtian-01.mp4", title: "包青天", logo: "videos/logo-12.png",   // 整支播完
-        cover: { top: 4, right: 5, width: 19, height: 17 } },   // 影片原本的華視 logo 用這塊補掉
+        cover: { top: 3, right: -7.6, width: 16, height: 11.6, logoX: 7.7, logoY: 8.8 } },   // 影片原本的華視 logo 用這塊補掉
   ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
@@ -402,7 +403,7 @@ function renderLogo(ch) {
   el.classList.toggle("on-cover", !!c);
   if (c) {
     for (const k of ["top", "right", "width", "height"]) cv.style[k] = c[k] + "%";
-    el.style.top = c.top + c.height / 2 + "%"; el.style.right = c.right + c.width / 2 + "%";
+    el.style.top = (c.logoY ?? c.top + c.height / 2) + "%"; el.style.right = (c.logoX ?? c.right + c.width / 2) + "%";
     if (!drawCover.on) drawCover();
   } else if (src) el.style.top = el.style.right = "";
 }
