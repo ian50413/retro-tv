@@ -201,6 +201,7 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 //  fill（可省略）= true 時，寬螢幕影片會放大填滿螢幕，不留上下黑邊（左右會切掉一點，上下和字幕不會切到）
 //  adSnow（可省略）= true 時，廣告和節目之間也跑雪花；沒填就直接切進節目
 //  logo（可省略，寫在單支影片裡）= 播這支影片時右上角的電視台浮水印（透明背景 PNG）；影片自帶 logo 的就不用填
+//  cut（可省略，寫在單支影片裡）= true 時直接接在前一支後面，中間不跑雪花
 //  cover（可省略，寫在單支影片裡）= 用旁邊的畫面把影片原本的 logo 補掉，再把 logo 疊上去；數字是離螢幕上邊、右邊多遠和多大（%），
 //    right 負的 = 超出螢幕右邊；logoX、logoY（可省略）= 新 logo 的中心離右邊、上邊多遠，不寫就在補丁正中間
 //  logoLeft（可省略，寫在頻道裡）= true 時這一台的浮水印放左上角
@@ -245,7 +246,7 @@ const CHANNELS = [
   ]},
   { no: 13, name: "公視", fill: true, adSnow: true, logoLeft: true, videos: [
       { file: "videos/hualumi-01.mp4", title: "下課花路米（一）", logo: "videos/logo-13.png" },   // 整支播完
-      { file: "videos/hualumi-02.mp4", title: "下課花路米（二）", logo: "videos/logo-13.png" },   // 整支播完
+      { file: "videos/hualumi-02.mp4", title: "下課花路米（二）", logo: "videos/logo-13.png", cut: true },   // 整支播完；直接接在第一段後面
   ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
@@ -430,7 +431,7 @@ function message(text) {   // 跟音量同一個位置的綠字
 // ---- 轉台 ----
 // 雪花先跑完，影片才從節目表此刻該播的那一秒開始播
 // 同一台前後兩支之間要不要跑雪花：節目接節目要；廣告接節目直接切過去（那一台有 adSnow 才跑）
-const snowBetween = (ch, a, b) => !!a && !b.isAd && (!a.isAd || !!ch.adSnow);
+const snowBetween = (ch, a, b) => !!a && !b.isAd && !b.cut && (!a.isAd || !!ch.adSnow);
 function tune(withSnow = true) {
   if (!on) return;
   const ch = CHANNELS[cur];
