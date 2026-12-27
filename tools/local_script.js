@@ -8,6 +8,7 @@
 //  fill（可省略）= true 時，寬螢幕影片會放大填滿螢幕，不留上下黑邊（左右會切掉一點，上下和字幕不會切到）
 //  adSnow（可省略）= true 時，廣告和節目之間也跑雪花；沒填就直接切進節目
 //  logo（可省略，寫在單支影片裡）= 播這支影片時右上角的電視台浮水印（透明背景 PNG）；影片自帶 logo 的就不用填
+//  cover（可省略，寫在單支影片裡）= 用旁邊的畫面把影片原本的 logo 補掉，再把 logo 疊在正中間；數字是離螢幕上邊、右邊多遠和多大（%）
 //  logoLeft（可省略，寫在頻道裡）= true 時這一台的浮水印放左上角
 // =====================================================================
 const CHANNELS = [
@@ -44,7 +45,8 @@ const CHANNELS = [
   ]},
   { no: 12, name: "華視", fill: true, adSnow: true, videos: [
       { file: "videos/xinwen-01.mp4", title: "華視新聞" },   // 整支播完；不加浮水印
-      { file: "videos/baoqingtian-01.mp4", title: "包青天" },   // 整支播完；不加浮水印
+      { file: "videos/baoqingtian-01.mp4", title: "包青天", logo: "videos/logo-12.png",   // 整支播完
+        cover: { top: 4, right: 5, width: 19, height: 17 } },   // 影片原本的華視 logo 用這塊補掉
   ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
@@ -358,11 +360,51 @@ function power() {
 $("logo").onerror = () => { $("logo").dataset.bad = $("logo").getAttribute("src"); $("logo").hidden = true; };   // 找不到圖檔就不顯示
 // 寬的和方的 logo 看起來要差不多大：照長寬比調整寬度
 $("logo").onload = () => { const el = $("logo"); el.style.width = 8.8 * Math.sqrt(el.naturalWidth / el.naturalHeight) + "%"; };
+// 蓋掉影片原本的 logo：每一格都拿補丁上下左右外緣的畫面往中間補，邊緣淡出
+const pa = document.createElement("canvas"), pb = document.createElement("canvas");
+function drawCover() {
+  const cv = $("cover");
+  if (cv.hidden) { drawCover.on = false; return; }
+  drawCover.on = true; requestAnimationFrame(drawCover);
+  const vw = vid.videoWidth, vh = vid.videoHeight, W = $("screen").clientWidth, H = $("screen").clientHeight;
+  if (!vw || !W || vid.readyState < 2) return;
+  const k = (vid.style.objectFit === "cover" ? Math.max : Math.min)(W / vw, H / vh);   // 螢幕上的位置換算回影片裡的位置
+  const X = x => Math.min(vw - 3, Math.max(0, (x - (W - vw * k) / 2) / k)), Y = y => Math.min(vh - 3, Math.max(0, (y - (H - vh * k) / 2) / k));
+  const r = cv.getBoundingClientRect(), s = $("screen").getBoundingClientRect(), q = W / s.width;
+  const x0 = X((r.left - s.left) * q - $("screen").clientLeft), x1 = X((r.right - s.left) * q - $("screen").clientLeft);
+  const y0 = Y((r.top - s.top) * q - $("screen").clientTop), y1 = Y((r.bottom - s.top) * q - $("screen").clientTop);
+  const w = cv.width, h = cv.height, b = Math.max(2, vw * .008), g = cv.getContext("2d");
+  const layer = (c, src1, src2, grad) => {   // 一邊拉滿，另一邊用漸層疊上去
+    c.width = w; c.height = h; const p = c.getContext("2d");
+    p.drawImage(vid, ...src2, 0, 0, w, h);
+    const G = p.createLinearGradient(...grad); G.addColorStop(0, "#0000"); G.addColorStop(1, "#000");
+    p.globalCompositeOperation = "destination-in"; p.fillStyle = G; p.fillRect(0, 0, w, h);
+    p.globalCompositeOperation = "destination-over"; p.drawImage(vid, ...src1, 0, 0, w, h);
+  };
+  layer(pa, [x0, y0, b, y1 - y0], [x1 - b, y0, b, y1 - y0], [0, 0, w, 0]);   // 左右
+  layer(pb, [x0, y0, x1 - x0, b], [x0, y1 - b, x1 - x0, b], [0, 0, 0, h]);   // 上下
+  g.globalCompositeOperation = "copy"; g.filter = "blur(3px)"; g.drawImage(pa, -4, -4, w + 8, h + 8);
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = .5; g.drawImage(pb, -4, -4, w + 8, h + 8);
+  g.globalAlpha = 1; g.filter = "none"; g.globalCompositeOperation = "destination-in";
+  for (const e of [[0, 0, w, 0], [0, 0, 0, h]]) {
+    const G = g.createLinearGradient(...e);
+    G.addColorStop(0, "#0000"); G.addColorStop(.14, "#000"); G.addColorStop(.86, "#000"); G.addColorStop(1, "#0000");
+    g.fillStyle = G; g.fillRect(0, 0, w, h);
+  }
+}
 function renderLogo(ch) {
   const el = $("logo"), np = on ? current(ch) : null, src = np && np.video.logo || "";
   if (src && el.getAttribute("src") !== src) el.src = src;
   if (src) el.classList.toggle("left", !!ch.logoLeft);
   el.hidden = !src || el.dataset.bad === src;
+  const c = np && np.video.cover, cv = $("cover");
+  cv.hidden = !c;
+  el.classList.toggle("on-cover", !!c);
+  if (c) {
+    for (const k of ["top", "right", "width", "height"]) cv.style[k] = c[k] + "%";
+    el.style.top = c.top + c.height / 2 + "%"; el.style.right = c.right + c.width / 2 + "%";
+    if (!drawCover.on) drawCover();
+  } else if (src) el.style.top = el.style.right = "";
 }
 function renderNow() {
   const ch = CHANNELS[cur];
