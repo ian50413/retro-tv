@@ -63,6 +63,13 @@ const CHANNELS = [
       { file: "videos/mala-01.mp4", title: "麻辣女孩" },
       { file: "videos/feige-01.mp4", title: "飛哥與小佛" },
   ]},
+  { no: 24, name: "卡通頻道", fill: true, adSnow: true, videos: [   // 都整支播完；缺 logo 的由 Ian 指定後加 logo: "videos/logo-24.png"
+      { file: "videos/feitian-01.mp4", title: "飛天小女警" },
+      { file: "videos/danxiaogou-01.mp4", title: "膽小狗英雄" },
+      { file: "videos/tangmu-01.mp4", title: "湯姆貓與傑利鼠" },
+      { file: "videos/milu-01.mp4", title: "魔法咪嚕咪嚕" },
+      { file: "videos/tanxian-01.mp4", title: "探險活寶" },
+  ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
 const START_CH = 6;
