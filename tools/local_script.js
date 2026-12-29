@@ -71,8 +71,12 @@ const CHANNELS = [
       { file: "videos/milu-01.mp4", title: "魔法咪路咪路", logo: "videos/logo-24.png" },
       { file: "videos/tanxian-01.mp4", title: "探險活寶" },
   ]},
-  { no: 25, name: "東森幼幼台", fill: true, adSnow: true, videos: [
-      { file: "videos/hamu-01.mp4", title: "哈姆太郎", audio: "videos/hamu-01-audio.mp4" },   // 畫面用第一個檔，聲音用第二個檔；整支播完
+  { no: 25, name: "東森幼幼台", fill: true, adSnow: true,
+    ads: [
+      { file: "videos/ad-25.mp4", title: "進場廣告" },
+    ],
+    videos: [
+      { file: "videos/hamu-01.mp4", title: "哈姆太郎（前 23 秒）", start: 0, end: 23, audio: "videos/hamu-01-audio.mp4", logo: "videos/logo-25.png" },   // 畫面用第一個檔，聲音用第二個檔
   ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
@@ -513,7 +517,7 @@ function renderList() {
     playable(ch);   // 先標好哪些是廣告
     const np = on && i === cur ? current(ch) : null, secs = channelSecs(ch);
     const items = [...(ch.ads || []), ...ch.videos].map((v, k) => {
-      const name = (v.isAd ? (v.title && v.title !== "廣告" ? v.title + "（廣告）" : "廣告") : v.title) + (v.end == null && v.dur ? "・" + human(v.dur) : "");
+      const name = (v.isAd ? (v.title && !v.title.endsWith("廣告") ? v.title + "（廣告）" : v.title || "廣告") : v.title) + (v.end == null && v.dur ? "・" + human(v.dur) : "");
       const cls = [v.isAd ? "ad" : "", v.missing ? "miss" : "", np && np.video === v ? "play" : ""].join(" ").trim();
       return '<li><button type="button" class="' + cls + '" data-k="' + k + '"' + (v.missing ? " disabled" : "") + ">" + (k + 1) + ". " + esc(name) + (v.missing ? "（找不到檔案）" : v.audioBad ? "（找不到聲音檔）" : "") + "</button></li>";
     }).join("");
