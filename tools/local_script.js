@@ -58,7 +58,7 @@ const CHANNELS = [
   { no: 18, name: "國家地理頻道", fill: true, adSnow: true, videos: [
       { file: "videos/guodi-01.mp4", title: "國家地理頻道" },   // 整支播完；節目名稱和浮水印待 Ian 指定
   ]},
-  { no: 22, name: "迪士尼頻道", fill: true, adSnow: true, videos: [   // 三支都整支播完；不加浮水印
+  { no: 23, name: "迪士尼頻道", fill: true, adSnow: true, videos: [   // 三支都整支播完；不加浮水印
       { file: "videos/dongshou-01.mp4", title: "動手玩創意" },
       { file: "videos/mala-01.mp4", title: "麻辣女孩" },
       { file: "videos/feige-01.mp4", title: "飛哥與小佛" },
