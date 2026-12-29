@@ -201,6 +201,7 @@ kbd{font:13px VT323,monospace;border:1px solid var(--muted);border-radius:4px;pa
 //  fill（可省略）= true 時，寬螢幕影片會放大填滿螢幕，不留上下黑邊（左右會切掉一點，上下和字幕不會切到）
 //  adSnow（可省略）= true 時，廣告和節目之間也跑雪花；沒填就直接切進節目
 //  logo（可省略，寫在單支影片裡）= 播這支影片時右上角的電視台浮水印（透明背景 PNG）；影片自帶 logo 的就不用填
+//  audio（可省略，寫在單支影片裡）= 聲音改用另一個檔（影片檔或音檔都可以），原本影片的聲音會關掉；audioStart = 那個檔從第幾秒開始
 //  cut（可省略，寫在單支影片裡）= true 時直接接在前一支後面，中間不跑雪花
 //  cover（可省略，寫在單支影片裡）= 用旁邊的畫面把影片原本的 logo 補掉，再把 logo 疊上去；數字是離螢幕上邊、右邊多遠和多大（%），
 //    right 負的 = 超出螢幕右邊；logoX、logoY（可省略）= 新 logo 的中心離右邊、上邊多遠，不寫就在補丁正中間
@@ -263,6 +264,9 @@ const CHANNELS = [
       { file: "videos/milu-01.mp4", title: "魔法咪路咪路", logo: "videos/logo-24.png" },
       { file: "videos/tanxian-01.mp4", title: "探險活寶" },
   ]},
+  { no: 25, name: "東森幼幼台", fill: true, adSnow: true, videos: [
+      { file: "videos/hamu-01.mp4", title: "哈姆太郎", audio: "videos/hamu-01-audio.mp4" },   // 畫面用第一個檔，聲音用第二個檔；整支播完
+  ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
 const START_CH = 6;
@@ -286,6 +290,8 @@ const len = v => v.end != null ? v.end - (v.start || 0) : (v.dur || 0);
 const vid = $("vid");
 const FIRST = Math.max(0, CHANNELS.findIndex(c => c.no === START_CH));
 let auto = AUTO_PLAY, cur = FIRST, on = false, volume = 70, muted = false, tuneId = 0, snowTimer = 0;
+const dub = new Audio(); dub.preload = "auto";   // 另外的聲音檔
+let dubVideo = null;
 
 // ---- 先讀出每支影片的長度 ----
 function probe(v) {
@@ -298,7 +304,10 @@ function probe(v) {
     t.src = v.file;
   });
 }
-function probeAll() { return Promise.all(CHANNELS.flatMap(ch => [...(ch.ads || []), ...ch.videos].map(probe))); }
+function probeAll() {
+  const all = CHANNELS.flatMap(ch => [...(ch.ads || []), ...ch.videos]);
+  return Promise.all([...all.map(probe), ...all.filter(v => v.audio).map(probeAudio)]);
+}
 
 // ---- 24 小時排程：(現在 - 開播時間) 對總長取餘數，找出此刻播哪一部、從第幾秒 ----
 // 這一台要播的順序：先廣告，再節目
@@ -474,6 +483,7 @@ function tune(withSnow = true) {
   showMsg("", false);
   // 雪花期間先把影片檔載入，但不播
   if (vid.dataset.file !== np0.video.file) { vid.dataset.file = np0.video.file; vid.src = np0.video.file; }
+  dubLoad(np0.video);
   // 在按鈕的這一下先取得播放權限，馬上暫停，等雪花結束才真的播
   let started = false;
   applyVolume();
@@ -533,6 +543,7 @@ vid.ontimeupdate = () => {
   if (!on) return;
   const np = current(CHANNELS[cur]);
   if (!np || vid.dataset.file !== np.video.file || vid.paused) return;
+  dubSync();
   if (np.video.end != null && vid.currentTime >= np.video.end - 0.05) finishVideo();
 };
 vid.addEventListener("loadedmetadata", () => {
@@ -552,7 +563,41 @@ vid.onerror = () => {
 };
 
 // ---- 音量 / 電源 ----
-function applyVolume() { vid.volume = volume / 100; vid.muted = muted; }
+function applyVolume() {
+  vid.volume = dub.volume = volume / 100; dub.muted = muted;
+  vid.muted = muted || !!dubVideo;   // 有另外的聲音檔時，影片自己的聲音關掉
+  if (dubVideo && !vid.paused) dubPlay();
+}
+// ---- 聲音用另一個檔：跟著影片一起播、一起停 ----
+function dubLoad(v) {
+  dubVideo = v.audio && !v.audioBad ? v : null;
+  if (!dubVideo) { dub.pause(); return; }
+  if (dub.dataset.file !== v.audio) { dub.dataset.file = v.audio; dub.src = v.audio; }
+}
+const dubTime = () => vid.currentTime - (dubVideo.start || 0) + (dubVideo.audioStart || 0);
+function dubPlay() {
+  if (!dubVideo || !tune.playing || dubTime() >= dub.duration) return;   // 聲音比畫面短：後面就安靜
+  if (dub.paused) dub.play().catch(e => { if (e.name === "NotAllowedError" && !muted) { muted = true; $("sound").hidden = false; applyVolume(); } });
+}
+function dubSync() {   // 聲音和畫面差太多就拉回來
+  if (!dubVideo || !tune.playing || dubTime() >= dub.duration) return;
+  if (Math.abs(dub.currentTime - dubTime()) > 0.25) dub.currentTime = dubTime();
+  dubPlay();
+}
+vid.addEventListener("playing", dubSync);
+vid.addEventListener("pause", () => dub.pause());
+vid.addEventListener("waiting", () => dub.pause());
+dub.onerror = () => {   // 聲音檔不能播：改用影片自己的聲音
+  if (!dubVideo) return;
+  dubVideo.audioBad = true; dubVideo = null; applyVolume(); renderList();
+};
+function probeAudio(v) {
+  return new Promise(res => {
+    const t = new Audio(); t.preload = "metadata";
+    t.onloadedmetadata = () => res(); t.onerror = () => { v.audioBad = true; res(); };
+    t.src = v.audio;
+  });
+}
 function vol(d) { if (!on) return; volume = Math.max(0, Math.min(100, volume + d)); if (d > 0 && muted) unmute(); applyVolume(); volOsd(); }
 function unmute() { muted = false; $("sound").hidden = true; applyVolume(); try { audio && audio.resume(); } catch (e) {} }
 function power() {
@@ -663,7 +708,7 @@ function renderList() {
     const items = [...(ch.ads || []), ...ch.videos].map((v, k) => {
       const name = (v.isAd ? (v.title && v.title !== "廣告" ? v.title + "（廣告）" : "廣告") : v.title) + (v.end == null && v.dur ? "・" + human(v.dur) : "");
       const cls = [v.isAd ? "ad" : "", v.missing ? "miss" : "", np && np.video === v ? "play" : ""].join(" ").trim();
-      return '<li><button type="button" class="' + cls + '" data-k="' + k + '"' + (v.missing ? " disabled" : "") + ">" + (k + 1) + ". " + esc(name) + (v.missing ? "（找不到檔案）" : "") + "</button></li>";
+      return '<li><button type="button" class="' + cls + '" data-k="' + k + '"' + (v.missing ? " disabled" : "") + ">" + (k + 1) + ". " + esc(name) + (v.missing ? "（找不到檔案）" : v.audioBad ? "（找不到聲音檔）" : "") + "</button></li>";
     }).join("");
     return '<div class="row' + (i === cur ? ' cur' : '') + '" data-i="' + i + '"><div class="n">' + pad(ch.no) + '</div><div><div class="t">' +
       esc(ch.name) + '</div><ol class="order">' + items + '</ol></div><div class="tag">' +
