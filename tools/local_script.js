@@ -12,6 +12,7 @@
 //  cut（可省略，寫在單支影片裡）= true 時直接接在前一支後面，中間不跑雪花
 //  cover（可省略，寫在單支影片裡）= 用旁邊的畫面把影片原本的 logo 補掉，再把 logo 疊上去；數字是離螢幕上邊、右邊多遠和多大（%），
 //    right 負的 = 超出螢幕右邊；logoX、logoY（可省略）= 新 logo 的中心離右邊、上邊多遠，不寫就在補丁正中間
+//  logoSize（可省略，寫在單支影片裡）= logo 放大幾倍，例如 2
 //  logoLeft（可省略，寫在頻道裡）= true 時這一台的浮水印放左上角
 // =====================================================================
 const CHANNELS = [
@@ -76,7 +77,7 @@ const CHANNELS = [
       { file: "videos/haimian-01.mp4", title: "海綿寶寶" },   // 整支播完
   ]},
   { no: 26, name: "緯來綜合台", fill: true, adSnow: true, videos: [   // 都整支播完
-      { file: "videos/buke-01.mp4", title: "不可思議的世界", logo: "videos/logo-26.png" },
+      { file: "videos/buke-01.mp4", title: "不可思議的世界", logo: "videos/logo-26.png", logoSize: 2 },
       { file: "videos/dianwan-01.mp4", title: "電玩快打" },
   ]},
 ];
@@ -431,7 +432,9 @@ function power() {
 // ---- 畫面文字 ----
 $("logo").onerror = () => { $("logo").dataset.bad = $("logo").getAttribute("src"); $("logo").hidden = true; };   // 找不到圖檔就不顯示
 // 寬的和方的 logo 看起來要差不多大：照長寬比調整寬度
-$("logo").onload = () => { const el = $("logo"); el.style.width = 8.8 * Math.sqrt(el.naturalWidth / el.naturalHeight) + "%"; };
+let logoSize = 1;
+function sizeLogo() { const el = $("logo"); if (el.naturalHeight) el.style.width = 8.8 * logoSize * Math.sqrt(el.naturalWidth / el.naturalHeight) + "%"; }
+$("logo").onload = sizeLogo;
 // 蓋掉影片原本的 logo：每一格都拿補丁上下左右外緣的畫面往中間補，邊緣淡出
 const pa = document.createElement("canvas"), pb = document.createElement("canvas");
 function drawCover() {
@@ -467,7 +470,7 @@ function drawCover() {
 function renderLogo(ch) {
   const el = $("logo"), np = on ? current(ch) : null, src = np && np.video.logo || "";
   if (src && el.getAttribute("src") !== src) el.src = src;
-  if (src) el.classList.toggle("left", !!ch.logoLeft);
+  if (src) { el.classList.toggle("left", !!ch.logoLeft); logoSize = np.video.logoSize || 1; sizeLogo(); }
   el.hidden = !src || el.dataset.bad === src;
   const c = np && np.video.cover, cv = $("cover");
   cv.hidden = !c;
