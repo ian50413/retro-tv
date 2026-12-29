@@ -86,8 +86,9 @@ const CHANNELS = [
     ],
     videos: [
       { file: "videos/yule-01.mp4", title: "娛樂百分百" },
-      { file: "videos/zhongji-01.mp4", title: "終極一班", logo: "videos/logo-28.png" },
+      { file: "videos/xianshi-01.mp4", title: "麻辣鮮師" },
       { file: "videos/ezuoju-01.mp4", title: "惡作劇之吻", logo: "videos/logo-28.png" },
+      { file: "videos/zhongji-01.mp4", title: "終極一班", logo: "videos/logo-28.png" },
   ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
