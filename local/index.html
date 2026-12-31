@@ -215,8 +215,6 @@ const CHANNELS = [
     ],
     videos: [
       // 依首播時間排序
-      { file: "videos/minjian-01.mp4", title: "台灣奇案（前 13 秒）", start: 0, end: 13 },
-      { file: "videos/meigui-01.mp4", title: "玫瑰瞳鈴眼（前 13 秒）", start: 0, end: 13 },
       { file: "videos/feilong-01.mp4", title: "飛龍在天 第 1 集（前 13 秒）", start: 0, end: 13 },
       { file: "videos/shuilinglong-01.mp4", title: "藍色水玲瓏（前 13 秒）", start: 0, end: 13 },
       { file: "videos/yinanwang-01.mp4", title: "意難忘（前 13 秒）", start: 0, end: 13, logo: "videos/logo-06.png" },
@@ -238,12 +236,10 @@ const CHANNELS = [
       { file: "videos/wocai-01.mp4", title: "我猜我猜我猜猜猜" },   // 整支播完；影片自帶 logo，不加浮水印
   ]},
   { no: 11, name: "霹靂衛星電視台", fill: true, adSnow: true, logoLeft: true, videos: [
-      { file: "videos/pili-01.mp4", title: "霹靂布袋戲 霹靂劍蹤", logo: "videos/logo-11.png" },   // 整支播完
+      { file: "videos/pili-01.mp4", title: "霹靂布袋戲 霹靂劍蹤（前 13 秒）", start: 0, end: 13, logo: "videos/logo-11.png" },
   ]},
   { no: 12, name: "華視", fill: true, adSnow: true, videos: [
       { file: "videos/xinwen-01.mp4", title: "華視新聞" },   // 整支播完；不加浮水印
-      { file: "videos/baoqingtian-01.mp4", title: "包青天", logo: "videos/logo-12.png",   // 整支播完
-        cover: { top: 3, right: -7.6, width: 16, height: 11.6, logoX: 7.7, logoY: 8.8 } },   // 影片原本的華視 logo 用這塊補掉
       { file: "videos/duola-01.mp4", title: "哆啦A夢", logo: "videos/logo-12.png" },   // 整支播完
   ]},
   { no: 23, name: "迪士尼頻道", fill: true, adSnow: true, videos: [   // 三支都整支播完；不加浮水印
@@ -252,7 +248,6 @@ const CHANNELS = [
       { file: "videos/feige-01.mp4", title: "飛哥與小佛" },
   ]},
   { no: 24, name: "卡通頻道", fill: true, adSnow: true, videos: [   // 都整支播完；探險活寶不加浮水印
-      { file: "videos/tangmu-01.mp4", title: "湯姆貓與傑利鼠", logo: "videos/logo-24.png" },
       { file: "videos/wanou-01.mp4", title: "玩偶遊戲", logo: "videos/logo-24.png" },
       { file: "videos/feitian-01.mp4", title: "飛天小女警", logo: "videos/logo-24.png" },
       { file: "videos/danxiaogou-01.mp4", title: "膽小狗英雄", logo: "videos/logo-24.png" },
@@ -269,9 +264,9 @@ const CHANNELS = [
       { file: "videos/hamu-01.mp4", title: "哈姆太郎（前 23 秒）", start: 0, end: 23, audio: "videos/hamu-01-audio.mp4", logo: "videos/logo-25.png" },   // 畫面用第一個檔，聲音用第二個檔
       { file: "videos/haimian-01.mp4", title: "海綿寶寶" },   // 整支播完
   ]},
-  { no: 26, name: "緯來綜合台", fill: true, adSnow: true, videos: [   // 都整支播完
+  { no: 26, name: "緯來綜合台", fill: true, adSnow: true, videos: [
       { file: "videos/buke-01.mp4", title: "不可思議的世界", logo: "videos/logo-26.png", logoSize: 2 },
-      { file: "videos/dianwan-01.mp4", title: "電玩快打" },
+      { file: "videos/dianwan-01.mp4", title: "電玩快打（前 15 秒）", start: 0, end: 15 },
   ]},
   { no: 28, name: "八大綜合台", fill: true, adSnow: true,   // 都整支播完；浮水印只加在 Ian 指定的節目
     ads: [
