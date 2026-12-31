@@ -90,10 +90,36 @@ const CHANNELS = [
       { file: "videos/ezuoju-01.mp4", title: "惡作劇之吻", logo: "videos/logo-28.png" },
       { file: "videos/zhongji-01.mp4", title: "終極一班", logo: "videos/logo-28.png" },
   ]},
+  { no: 29, name: "三立台灣台", fill: true, adSnow: true,
+    ads: [
+      { file: "videos/ad-29.mp4", title: "廣告" },
+    ],
+    videos: [
+      { file: "videos/xishuo-01.mp4", title: "戲說台灣" },
+  ]},
+  { no: 31, name: "衛視中文台", fill: true, adSnow: true,
+    ads: [
+      { file: "videos/ad-31.mp4", title: "廣告" },
+    ],
+    videos: [
+      { file: "videos/wulong-01.mp4", title: "烏龍派出所" },
+  ]},
+  { no: 36, name: "中天綜合台", fill: true, adSnow: true,
+    videos: [
+      { file: "videos/kangxi-01.mp4", title: "康熙來了" },
+  ]},
+  { no: 45, name: "第 45 台", fill: true, adSnow: true,
+    videos: [
+      { file: "videos/chaoji-01.mp4", title: "超級變變變" },
+  ]},
+  { no: 41, name: "第 41 台", fill: true, adSnow: true,   // 故意排在 CH 45 後面：播完 45 台再跳回 41 台，只播廣告
+    videos: [
+      { file: "videos/ad-41.mp4", title: "廣告" },
+  ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
 const START_CH = 6;
-// true ：自動輪播，一台播完自動轉到下一個數字大的頻道，最後一台播完停在彩條
+// true ：自動輪播，一台播完自動轉到下一台（照上面排列的順序，不是照頻道數字），最後一台播完停在彩條
 // false：手動轉台，每一台播完停在彩條等人轉台。播放中可以按 MENU 切換
 const AUTO_PLAY = true;
 // false：切到這一台才從第一支影片的開頭播，全部播完停在彩條，不會循環
