@@ -72,7 +72,6 @@ const CHANNELS = [
       { file: "videos/haimian-01.mp4", title: "海綿寶寶" },   // 整支播完
   ]},
   { no: 26, name: "緯來綜合台", fill: true, adSnow: true, videos: [
-      { file: "videos/buke-01.mp4", title: "不可思議的世界", logo: "videos/logo-26.png", logoSize: 2 },
       { file: "videos/dianwan-01.mp4", title: "電玩快打（前 15 秒）", start: 0, end: 15 },
   ]},
   { no: 28, name: "八大綜合台", fill: true, adSnow: true,   // 都整支播完；浮水印只加在 Ian 指定的節目
