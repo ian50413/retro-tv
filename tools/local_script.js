@@ -48,8 +48,7 @@ const CHANNELS = [
       { file: "videos/xinwen-01.mp4", title: "華視新聞" },   // 整支播完；不加浮水印
       { file: "videos/duola-01.mp4", title: "哆啦A夢" },   // 整支播完
   ]},
-  { no: 23, name: "迪士尼頻道", fill: true, adSnow: true, videos: [   // 三支都整支播完；不加浮水印
-      { file: "videos/dongshou-01.mp4", title: "動手玩創意" },
+  { no: 23, name: "迪士尼頻道", fill: true, adSnow: true, videos: [   // 都整支播完；不加浮水印
       { file: "videos/mala-01.mp4", title: "麻辣女孩" },
       { file: "videos/feige-01.mp4", title: "飛哥與小佛" },
   ]},
@@ -80,7 +79,6 @@ const CHANNELS = [
     videos: [
       { file: "videos/yule-01.mp4", title: "娛樂百分百" },
       { file: "videos/xianshi-01.mp4", title: "麻辣鮮師" },
-      { file: "videos/ezuoju-01.mp4", title: "惡作劇之吻", logo: "videos/logo-28.png" },
       { file: "videos/zhongji-01.mp4", title: "終極一班", logo: "videos/logo-28.png" },
   ]},
   { no: 29, name: "三立台灣台", fill: true, adSnow: true,
