@@ -14,10 +14,18 @@
 //    right 負的 = 超出螢幕右邊；logoX、logoY（可省略）= 新 logo 的中心離右邊、上邊多遠，不寫就在補丁正中間
 //  logoSize（可省略，寫在單支影片裡）= logo 放大幾倍，例如 2
 //  powerOff（可省略，寫在頻道裡）= true 時這一台播完就自動關機，不停在彩條
+//  restart（可省略，寫在頻道裡，要配 powerOff）= 關機後隔幾秒自己再開機，接著播下一台；只在自動輪播時有用，手動時播完停在彩條
+//  before（可省略，寫在頻道裡）= 自動輪播進到這一台時，先在螢幕上打出的字卡（內容在 CARDS）；手動轉台不會出現，節目表可以單獨點來看
 //  logoLeft（可省略，寫在頻道裡）= true 時這一台的浮水印放左上角
 // =====================================================================
+// 字卡：pages 裡一組是一頁，一行一行淡入；想多停一下就把 CARD_HOLD 加大
+const CARDS = {
+  open: { title: "開場字卡", pages: [["開場的第一行字", "開場的第二行字"]] },
+  close: { title: "尾聲字卡", pages: [["尾聲的第一行字", "尾聲的第二行字"]] },
+};
+const CARD_LINE = 1.1, CARD_HOLD = 3.4, CARD_OUT = 0.9;   // 每行隔幾秒出現、整頁出齊後停幾秒、淡出幾秒
 const CHANNELS = [
-  { no: 6, name: "民視戲劇台",
+  { no: 6, name: "民視戲劇台", before: CARDS.open,
     ads: [
       { file: "videos/ad-06.mp4", title: "廣告" },
     ],
@@ -103,11 +111,11 @@ const CHANNELS = [
     videos: [
       { file: "videos/kangxi-01.mp4", title: "康熙來了" },
   ]},
-  { no: 45, name: "第 45 台", fill: true, adSnow: true,
+  { no: 45, name: "第 45 台", fill: true, adSnow: true, powerOff: true, restart: 4,
     videos: [
       { file: "videos/chaoji-01.mp4", title: "超級變變變" },
   ]},
-  { no: 41, name: "第 41 台", fill: true, adSnow: true, powerOff: true,   // 故意排在 CH 45 後面：播完 45 台再跳回 41 台，只播廣告，播完自動關機
+  { no: 41, name: "第 41 台", fill: true, adSnow: true, powerOff: true, before: CARDS.close,   // 故意排在 CH 45 後面：播完 45 台再跳回 41 台，只播廣告，播完自動關機
     videos: [
       { file: "videos/ad-41.mp4", title: "廣告" },
   ]},
@@ -296,6 +304,22 @@ function message(text) {   // 跟音量同一個位置的綠字
   v.classList.add("on"); clearTimeout(volOsd.t); volOsd.t = setTimeout(() => v.classList.remove("on"), 1800);
 }
 
+// ---- 字卡：一頁一頁播完再叫 done ----
+const pageSecs = p => p.length * CARD_LINE + CARD_HOLD + CARD_OUT;
+const cardSecs = c => c ? c.pages.reduce((t, p) => t + pageSecs(p), 0) : 0;
+let cardTimer = 0, restartTimer = 0;
+function hideCard() { clearTimeout(cardTimer); tune.card = null; $("card").hidden = true; $("card").innerHTML = ""; }
+function playCard(c, done, k = 0) {
+  const el = $("card"), p = c.pages[k];
+  if (!p) { hideCard(); return done(); }
+  el.style.setProperty("--out", CARD_OUT + "s"); el.classList.remove("bye"); el.hidden = false;
+  el.innerHTML = "<div>" + p.map((t, i) => '<p style="animation-delay:' + (i * CARD_LINE + .2) + 's">' + esc(t) + "</p>").join("") + "</div>";
+  cardTimer = setTimeout(() => {
+    el.classList.add("bye");
+    cardTimer = setTimeout(() => playCard(c, done, k + 1), CARD_OUT * 1000);
+  }, (pageSecs(p) - CARD_OUT) * 1000);
+}
+
 // ---- 轉台 ----
 // 雪花先跑完，影片才從節目表此刻該播的那一秒開始播
 // 同一台前後兩支之間要不要跑雪花：節目接節目要；廣告接節目直接切過去（那一台有 adSnow 才跑）
@@ -303,6 +327,20 @@ const snowBetween = (ch, a, b) => !!a && !b.isAd && !b.cut && (!a.isAd || !!ch.a
 function tune(withSnow = true) {
   if (!on) return;
   const ch = CHANNELS[cur];
+  const card = (tune.flow && !tune.pick || tune.cardPick) && ch.before;
+  tune.flow = tune.cardPick = false;
+  hideCard();
+  if (card) {   // 先雪花，再打字卡，字卡播完才真的轉到這一台
+    const id = ++tuneId, ms = tune.power ? POWER_SNOW_MS : SNOW_MS;
+    tune.power = tune.next = tune.playing = false; tune.card = card; ch.idx = 0; ch.done = false;
+    vid.pause(); showMsg("", false); $("osd").classList.remove("on"); snow(true, ms); renderNow(); renderList();
+    setTimeout(() => {
+      if (id !== tuneId || !on) return;
+      playCard(card, () => { if (id === tuneId && on) tune(); });
+      snow(false);
+    }, ms);
+    return;
+  }
   if (!LIVE_SCHEDULE && !tune.next) {   // 切到這一台：從頭開始；在節目表點了節目就從那一支開始
     ch.idx = tune.pick ? Math.max(0, playable(ch).indexOf(tune.pick)) : 0; ch.done = false;
   }
@@ -361,7 +399,7 @@ function nextChannel() {
   if (LIVE_SCHEDULE) return -1;
   return CHANNELS.findIndex((c, i) => i > cur && playable(c).length > 0);
 }
-function goNextChannel() { const i = nextChannel(); if (i < 0) return false; cur = i; tune(); return true; }
+function goNextChannel() { const i = nextChannel(); if (i < 0) return false; cur = i; tune.flow = true; tune(); return true; }
 function setAuto(v) {
   auto = v; message(auto ? "自動輪播" : "手動轉台"); renderMode();
   if (auto && on && CHANNELS[cur].done) goNextChannel();   // 已經停在彩條，就接著播下一台
@@ -379,7 +417,15 @@ function finishVideo() {
   if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(true); return; }
   // 這一台播完：自動輪播就轉到下一台；不然停下來，顯示彩條（收播畫面），轉台再回來會從頭播
   ch.done = true;
-  if (ch.powerOff) { tune.playing = false; power(); return; }
+  const back = ch.restart && auto ? nextChannel() : -1;
+  if (ch.powerOff && (!ch.restart || back >= 0)) {
+    tune.playing = false; power();
+    if (back >= 0) {   // 關機一下子，自己又打開，從下一台接著播
+      cur = back; $("powerHint").hidden = true; renderNow(); renderList();
+      restartTimer = setTimeout(() => { if (!on) power(); }, ch.restart * 1000);
+    }
+    return;
+  }
   if (auto && goNextChannel()) return;
   tuneId++; tune.playing = false; vid.pause(); snow(false);
   showMsg("", true); renderNow(); renderList();
@@ -446,15 +492,16 @@ function probeAudio(v) {
 function vol(d) { if (!on) return; volume = Math.max(0, Math.min(100, volume + d)); if (d > 0 && muted) unmute(); applyVolume(); volOsd(); }
 function unmute() { muted = false; $("sound").hidden = true; applyVolume(); try { audio && audio.resume(); } catch (e) {} }
 function power() {
+  clearTimeout(restartTimer);
   on = !on; $("led").classList.toggle("on", on); $("powerHint").hidden = on;
   const off = $("off");
   if (on) {
     muted = false; $("sound").hidden = true;
     sfx("on");
     off.classList.add("blip", "hide"); setTimeout(() => off.classList.remove("blip"), 250);
-    tune.power = true; tune(true);
+    tune.power = true; tune.flow = auto; tune(true);
   } else {
-    sfx("off");
+    sfx("off"); hideCard();
     tuneId++; snow(false); vid.pause(); $("sound").hidden = true;
     if (auto) { cur = FIRST; renderNow(); renderList(); }   // 自動輪播：下次開機從第一台開始
     off.classList.remove("hide"); off.classList.add("blip"); setTimeout(() => off.classList.remove("blip"), 300);
@@ -500,7 +547,7 @@ function drawCover() {
   }
 }
 function renderLogo(ch) {
-  const el = $("logo"), np = on ? current(ch) : null, src = np && np.video.logo || "";
+  const el = $("logo"), np = on && !tune.card ? current(ch) : null, src = np && np.video.logo || "";
   if (src && el.getAttribute("src") !== src) el.src = src;
   if (src) { el.classList.toggle("left", !!ch.logoLeft); logoSize = np.video.logoSize || 1; sizeLogo(); }
   el.hidden = !src || el.dataset.bad === src;
@@ -517,6 +564,7 @@ function renderNow() {
   const ch = CHANNELS[cur];
   renderLogo(ch);
   $("nowCh").textContent = pad(ch.no);
+  if (on && tune.card) { $("nowTitle").textContent = tune.card.title; $("nowInfo").textContent = "播完就進 " + ch.name; return; }
   const list = playable(ch);
   if (!list.length) { $("nowTitle").textContent = ch.name; $("nowInfo").textContent = "這一台還沒有節目，在 CHANNELS 加影片檔就會開播。"; return; }
   if (LIVE_SCHEDULE) {
@@ -535,7 +583,8 @@ function renderNow() {
 function channelSecs(ch) {
   const list = playable(ch);
   if (!list.length) return 0;
-  return list.reduce((t, v, k) => t + len(v) + (k && snowBetween(ch, list[k-1], v) ? SNOW_MS / 1000 : 0), SNOW_MS / 1000);
+  return list.reduce((t, v, k) => t + len(v) + (k && snowBetween(ch, list[k-1], v) ? SNOW_MS / 1000 : 0), SNOW_MS / 1000) +
+    (auto && ch.before ? cardSecs(ch.before) + SNOW_MS / 1000 : 0) + (auto && ch.restart || 0);
 }
 const human = s => { s = Math.round(s); return s < 60 ? s + " 秒" : Math.floor(s / 60) + " 分" + (s % 60 ? " " + s % 60 + " 秒" : ""); };
 function setHtml(el, html) { if (el.shown !== html) { el.shown = html; el.innerHTML = html; } }   // 內容有變才重畫，按鈕才不會按到一半被換掉
@@ -551,8 +600,9 @@ function renderList() {
   renderMode();
   setHtml($("list"), CHANNELS.map((ch, i) => {
     playable(ch);   // 先標好哪些是廣告
-    const np = on && i === cur ? current(ch) : null, secs = channelSecs(ch);
-    const items = [...(ch.ads || []), ...ch.videos].map((v, k) => {
+    const np = on && i === cur && !tune.card ? current(ch) : null, secs = channelSecs(ch);
+    const before = ch.before ? '<li><button type="button" class="ad' + (on && i === cur && tune.card ? " play" : "") + '" data-k="card">' + esc(ch.before.title) + "・" + human(cardSecs(ch.before)) + "</button></li>" : "";
+    const items = before + [...(ch.ads || []), ...ch.videos].map((v, k) => {
       const name = (v.isAd ? (v.title && !v.title.endsWith("廣告") ? v.title + "（廣告）" : v.title || "廣告") : v.title) + (v.end == null && v.dur ? "・" + human(v.dur) : "");
       const cls = [v.isAd ? "ad" : "", v.missing ? "miss" : "", np && np.video === v ? "play" : ""].join(" ").trim();
       return '<li><button type="button" class="' + cls + '" data-k="' + k + '"' + (v.missing ? " disabled" : "") + ">" + (k + 1) + ". " + esc(name) + (v.missing ? "（找不到檔案）" : v.audioBad ? "（找不到聲音檔）" : "") + "</button></li>";
@@ -569,7 +619,8 @@ $("list").addEventListener("click", e => {
   cur = +r.dataset.i;
   if (b) {   // 點了某個節目：直接播它，電視關著就順便開機
     const ch = CHANNELS[cur];
-    tune.pick = [...(ch.ads || []), ...ch.videos][+b.dataset.k];
+    if (b.dataset.k === "card") tune.cardPick = true;
+    else tune.pick = [...(ch.ads || []), ...ch.videos][+b.dataset.k];
     if (on) tune(); else power();
   } else if (on) tune(); else { renderNow(); renderList(); }
 });
