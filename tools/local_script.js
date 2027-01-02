@@ -13,6 +13,7 @@
 //  cover（可省略，寫在單支影片裡）= 用旁邊的畫面把影片原本的 logo 補掉，再把 logo 疊上去；數字是離螢幕上邊、右邊多遠和多大（%），
 //    right 負的 = 超出螢幕右邊；logoX、logoY（可省略）= 新 logo 的中心離右邊、上邊多遠，不寫就在補丁正中間
 //  logoSize（可省略，寫在單支影片裡）= logo 放大幾倍，例如 2
+//  powerOff（可省略，寫在頻道裡）= true 時這一台播完就自動關機，不停在彩條
 //  logoLeft（可省略，寫在頻道裡）= true 時這一台的浮水印放左上角
 // =====================================================================
 const CHANNELS = [
@@ -106,14 +107,14 @@ const CHANNELS = [
     videos: [
       { file: "videos/chaoji-01.mp4", title: "超級變變變" },
   ]},
-  { no: 41, name: "第 41 台", fill: true, adSnow: true,   // 故意排在 CH 45 後面：播完 45 台再跳回 41 台，只播廣告
+  { no: 41, name: "第 41 台", fill: true, adSnow: true, powerOff: true,   // 故意排在 CH 45 後面：播完 45 台再跳回 41 台，只播廣告，播完自動關機
     videos: [
       { file: "videos/ad-41.mp4", title: "廣告" },
   ]},
 ];
 // 開機時先轉到哪一台（自動輪播時就從這一台開始）
 const START_CH = 6;
-// true ：自動輪播，一台播完自動轉到下一台（照上面排列的順序，不是照頻道數字），最後一台播完停在彩條
+// true ：自動輪播，一台播完自動轉到下一台（照上面排列的順序，不是照頻道數字），最後一台播完停在彩條（有 powerOff 就關機）
 // false：手動轉台，每一台播完停在彩條等人轉台。播放中可以按 MENU 切換
 const AUTO_PLAY = true;
 // false：切到這一台才從第一支影片的開頭播，全部播完停在彩條，不會循環
@@ -378,6 +379,7 @@ function finishVideo() {
   if (np.index + 1 < np.count) { ch.idx = np.index + 1; tune.next = true; tune(true); return; }
   // 這一台播完：自動輪播就轉到下一台；不然停下來，顯示彩條（收播畫面），轉台再回來會從頭播
   ch.done = true;
+  if (ch.powerOff) { tune.playing = false; power(); return; }
   if (auto && goNextChannel()) return;
   tuneId++; tune.playing = false; vid.pause(); snow(false);
   showMsg("", true); renderNow(); renderList();
