@@ -23,7 +23,7 @@ const CARDS = {
   open: { title: "開場字卡", pages: [["開場的第一行字", "開場的第二行字"]] },
   close: { title: "尾聲字卡", pages: [["尾聲的第一行字", "尾聲的第二行字"]] },
 };
-const CARD_LINE = 1.1, CARD_HOLD = 3.4, CARD_OUT = 0.9;   // 每行隔幾秒出現、整頁出齊後停幾秒、淡出幾秒
+const CARD_LINE = 1.1, CARD_HOLD = 2.8, CARD_OUT = 0.7;   // 每行隔幾秒出現、整頁出齊後停幾秒、淡出幾秒
 const CHANNELS = [
   { no: 6, name: "民視戲劇台", before: CARDS.open,
     ads: [
